@@ -211,6 +211,16 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   .grp .g{font-size:12px}.grp .g small{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* === TIP: start === */
+/* Fælles hjælpe-tooltip. Brug data-tip="..." på et element; title= omdannes automatisk. */
+.tp{position:fixed;left:0;top:0;z-index:60;max-width:min(280px,calc(100vw - 16px));background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.4;letter-spacing:0;text-transform:none;padding:8px 12px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;opacity:0;transform:translateY(4px) scale(.97);transform-origin:var(--tp-ox,50%) 100%;transition:opacity .16s ease,transform .18s cubic-bezier(.2,.9,.3,1.2);white-space:pre-line;text-wrap:pretty}
+.tp.below{transform:translateY(-4px) scale(.97);transform-origin:var(--tp-ox,50%) 0}
+.tp.on{opacity:1;transform:none}
+.tp::after{content:"";position:absolute;left:var(--tp-ax,50%);width:9px;height:9px;margin-left:-4.5px;background:var(--ink);transform:rotate(45deg);bottom:-4px;border-radius:1px}
+.tp.below::after{bottom:auto;top:-4px}
+.tp b{font-weight:normal;color:var(--gold)}
+.tp-vis .nm::after,.tp-vis .nm::before{opacity:0!important}
+/* === TIP: slut === */
 </style>
 </head>
 <body>
@@ -839,6 +849,114 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     $('stagemsg').style.display='none';
     resize(); home(); build(!reduce); g3.ready=true; g3.loading=false; g3.start();
   }
+
+  /* === TIP: start === */
+  /* Fælles hjælpe-tooltip for hele siden. Kilde i prioriteret rækkefølge: data-tip, title (omdannes
+     til data-tip, så browserens egen boble ikke også vises) eller en regel i TIP_REGLER nedenfor.
+     Hover: vises efter 280 ms. Tastaturfokus: med det samme. Touch: langt tryk (450 ms). */
+  var TIP_REGLER=[
+    ['#share','Kopiér et link til siden med det, du har valgt, så du kan dele det.'],
+    ['#theme','Skift mellem lys og mørk visning.'],
+    ['#play','Afspil: skyderen tæller runderne ned én ad gangen, så du kan se mulighederne lukke sig.'],
+    ['#left','Træk for at se, hvordan det ville se ud, hvis der kun var så mange runder tilbage, med pointene som i dag.'],
+    ['.big','Antal runder tilbage i den viste beregning.'],
+    ['#tab-m','Matrixen: hvilke placeringer hvert hold stadig kan ende på.'],
+    ['#tab-3','De mulige slutpoint pr. hold og placering som søjler i 3D.'],
+    ['.g-champ','Plads 1–6 går videre til Mesterskabsspillet. Pointene fra grundspillet tages med.'],
+    ['.g-qual','Plads 7–12 går videre til Kvalifikationsspillet. Pointene fra grundspillet tages med.'],
+    ['.heads .lbl','Klubbens forkortelse. Hold musen over den for at se det fulde navn.'],
+    ['.heads .pt','Point lige nu.'],
+    ['.line .rk','Placering i tabellen lige nu.'],
+    ['.line .pts','Point lige nu.'],
+    ['.legend span:nth-child(1)','Grøn: holdet kan stadig ende på denne plads i Top 6.'],
+    ['.legend span:nth-child(2)','Blå: holdet kan stadig ende på denne plads i Bund 6.'],
+    ['.legend span:nth-child(3)','Mørk kant med tal: holdets bedst og dårligst mulige placering.'],
+    ['.legend span:nth-child(4)','Guld: placeringen er afgjort, uanset de resterende resultater.'],
+    ['.legend span:nth-child(5)','Lys: holdet kan ikke længere ende på denne plads.'],
+    ['.range','Holdets mulige placeringer, 1 til 12. Den stiplede streg er grænsen mellem Top 6 og Bund 6.'],
+    ['.opp span','Resterende kamp. H = hjemme, U = ude.'],
+    ['.stat',function(el){var s=el.querySelector('small');return s?s.textContent+': '+el.textContent.replace(s.textContent,'').replace(/\s+/g,' ').trim():'';}],
+    ['.chip.gold','Holdets halvdel er afgjort: det ved allerede, om det spiller i Top 6 eller Bund 6.'],
+    ['.chip','Top 6 eller Bund 6 er stadig åbent for holdet.'],
+    ['.sh-bar','Bjælken viser holdets laveste til højeste mulige slutpoint i scenariet. Stregen er pointene i dag.'],
+    ['.sh-x','Luk.'],
+    ['#g-spin','Slå automatisk drejning af 3D-visningen til eller fra.'],
+    ['#g-reset','Sæt kameraet tilbage til udgangspunktet.'],
+    ['.chips3 button','Fremhæv holdets søjler i 3D. Tryk igen for at fjerne fremhævningen.']
+  ];
+  var tp={el:null,cur:null,timer:0,hide:0,id:'tp-boble'};
+  function tpKilde(start){
+    for(var n=start;n&&n.nodeType===1&&n!==document.body;n=n.parentNode){
+      if(n.hasAttribute('data-tip'))return n.getAttribute('data-tip')?n:null;
+      if(n.hasAttribute('title')&&n.getAttribute('title')){
+        var t=n.getAttribute('title');
+        /* behold et tilgængeligt navn til knapper uden synlig tekst */
+        if(!n.getAttribute('aria-label')&&!n.textContent.trim())n.setAttribute('aria-label',t);
+        n.setAttribute('data-tip',t); n.removeAttribute('title'); return n;
+      }
+      for(var r=0;r<TIP_REGLER.length;r++){
+        if(n.matches&&n.matches(TIP_REGLER[r][0])){
+          var v=TIP_REGLER[r][1]; v=typeof v==='function'?v(n):v;
+          if(v){n.setAttribute('data-tip',v);return n;}
+        }
+      }
+      if(n.tagName==='svg'||n.id==='stage')return null;
+    }
+    return null;
+  }
+  function tpVis(n){
+    if(!tp.el){tp.el=document.createElement('div');tp.el.className='tp';tp.el.id=tp.id;tp.el.setAttribute('role','tooltip');document.body.appendChild(tp.el);}
+    var txt=n.getAttribute('data-tip'); if(!txt)return;
+    tp.cur=n; tp.el.textContent=txt; tp.el.classList.remove('on');
+    n.setAttribute('aria-describedby',tp.id);
+    document.body.classList.add('tp-vis');
+    var r=n.getBoundingClientRect(), W=innerWidth, H=innerHeight, b=tp.el.getBoundingClientRect();
+    var cx=r.left+r.width/2, x=Math.max(8,Math.min(W-b.width-8,cx-b.width/2));
+    var below=r.top-b.height-10<8&&r.bottom+b.height+10<H;
+    var y=below?r.bottom+10:r.top-b.height-10;
+    tp.el.classList.toggle('below',below);
+    tp.el.style.left=Math.round(x)+'px'; tp.el.style.top=Math.round(y)+'px';
+    var ax=Math.max(12,Math.min(b.width-12,cx-x));
+    tp.el.style.setProperty('--tp-ax',ax+'px'); tp.el.style.setProperty('--tp-ox',ax+'px');
+    void tp.el.offsetWidth; tp.el.classList.add('on');
+  }
+  function tpSkjul(behold){
+    if(behold!==true)clearTimeout(tp.timer);
+    if(tp.cur){tp.cur.removeAttribute('aria-describedby');tp.cur=null;}
+    if(tp.el)tp.el.classList.remove('on');
+    document.body.classList.remove('tp-vis');
+  }
+  document.addEventListener('mouseover',function(e){
+    var n=tpKilde(e.target);
+    if(n===tp.cur)return;
+    clearTimeout(tp.timer);
+    if(!n){tpSkjul();return;}
+    var naar=tp.cur?60:280;   /* glid hurtigt videre fra en tooltip til den næste */
+    tp.timer=setTimeout(function(){tpVis(n);},naar);
+  });
+  document.addEventListener('mouseout',function(e){if(!e.relatedTarget)tpSkjul();});
+  document.addEventListener('focusin',function(e){
+    var n=tpKilde(e.target);
+    if(n&&e.target.matches(':focus-visible'))tpVis(n); else tpSkjul();
+  });
+  document.addEventListener('focusout',tpSkjul);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')tpSkjul();});
+  window.addEventListener('scroll',function(){if(tp.cur)tpSkjul(true);},{passive:true});
+  window.addEventListener('resize',tpSkjul);
+  /* et klik lige efter et langt tryk er bare at slippe fingeren: det må ikke også vælge noget */
+  document.addEventListener('click',function(e){
+    if(tp.lp&&Date.now()-tp.lp<700){e.preventDefault();e.stopPropagation();tp.lp=0;return;}
+    tpSkjul();
+  },true);
+  /* touch: langt tryk viser tooltip, slip skjuler den lidt efter */
+  document.addEventListener('touchstart',function(e){
+    clearTimeout(tp.timer); clearTimeout(tp.hide); tp.lang=false;
+    var n=tpKilde(e.target); if(!n)return;
+    tp.timer=setTimeout(function(){tpVis(n);tp.lang=true;},450);
+  },{passive:true});
+  document.addEventListener('touchmove',function(){clearTimeout(tp.timer);},{passive:true});
+  document.addEventListener('touchend',function(){clearTimeout(tp.timer);if(tp.lang){tp.lp=Date.now();tp.lang=false;}if(tp.cur)tp.hide=setTimeout(tpSkjul,1800);},{passive:true});
+  /* === TIP: slut === */
 
   if(location.hash==='#3d')setView('3d',true);
   render();
