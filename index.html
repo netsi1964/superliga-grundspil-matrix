@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superliga Grundspil-matrix</title>
+<style>
+/* Layout: smal redaktionel kolonne, heatmap-matrix 12 pladser x 12 hold, detaljer foldes ud under hver række */
+:root{
+  --bg:#f4f7f3; --card:#ffffff; --ink:#13231a; --muted:#5b6a61; --line:#dde6df;
+  --on:#1f8a4c; --on-2:#176f3c; --off:#dcefe2; --gold:#b8891a; --gold-soft:#f6ecd0;
+  --q:#2f6fb5; --q-2:#1f568f; --q-off:#dce8f6;
+  --font:Avenir,Montserrat,Corbel,'URW Gothic','source-sans-pro',sans-serif;
+  --shadow:0 1px 2px rgba(19,35,26,.05),0 8px 24px rgba(19,35,26,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1511; --card:#15201a; --ink:#e7f0e9; --muted:#97a89d; --line:#26352c;
+    --on:#2fae66; --on-2:#47c47c; --off:#1c2c23; --gold:#e3b84a; --gold-soft:#2f2a14;
+    --q:#4c93e0; --q-2:#6aa8ee; --q-off:#1b2a3d;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1511; --card:#15201a; --ink:#e7f0e9; --muted:#97a89d; --line:#26352c;
+  --on:#2fae66; --on-2:#47c47c; --off:#1c2c23; --gold:#e3b84a; --gold-soft:#2f2a14;
+  --q:#4c93e0; --q-2:#6aa8ee; --q-off:#1b2a3d;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:normal;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+button{font:inherit;color:inherit;font-weight:normal}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+
+/* topbar */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tools{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
+.btn:hover{border-color:var(--on)}
+.btn:active{transform:scale(.96)}
+h1{font-size:clamp(30px,6vw,54px);line-height:1.02;margin:0 0 10px;font-weight:normal;letter-spacing:-.02em;text-wrap:balance;text-transform:uppercase}
+h1 span{color:var(--on)}
+.lede{color:var(--muted);max-width:62ch;margin:0 0 22px;font-size:15px}
+
+/* control card */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.play{width:42px;height:42px;border-radius:50%;border:0;background:var(--on);color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .2s}
+.play:hover{background:var(--on-2)}
+.play:active{transform:scale(.92)}
+.play svg{width:16px;height:16px;fill:currentColor}
+.sl label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px;gap:10px}
+.sl label b{font-weight:normal;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
+.big{font-size:34px;line-height:1;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+.big small{display:block;font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-top:4px}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+.hint em{font-style:normal;color:var(--ink)}
+
+/* matrix */
+.matrix{--cols:20px 58px 34px repeat(6,minmax(0,1fr)) 12px repeat(6,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 10px;box-shadow:var(--shadow)}
+.grp,.heads{display:grid;grid-template-columns:var(--cols);gap:5px;align-items:end}
+.grp .g{grid-column:span 6;text-align:center;font-size:14px;padding:7px 4px 6px;border-radius:10px 10px 0 0}
+.grp .g small{display:block;font-size:11px;opacity:.85}
+.grp .g.g-champ{background:color-mix(in srgb,var(--on) 16%,transparent);color:var(--on-2);border-bottom:3px solid var(--on)}
+.grp .g.g-qual{background:color-mix(in srgb,var(--q) 16%,transparent);color:var(--q-2);border-bottom:3px solid var(--q)}
+.gapcol{position:relative}
+.gapcol::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:2px dashed var(--line)}
+.grp .sp{grid-column:1/4}
+.grp .gap{grid-column:span 1}
+.heads{margin:8px 0 6px;font-size:12px;color:var(--muted)}
+.heads .lbl{grid-column:2}
+.heads .pt{text-align:center}
+.hb{border:0;background:transparent;border-radius:8px;padding:4px 0;cursor:pointer;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
+.hb:hover{background:var(--off);color:var(--ink)}
+.hb[aria-pressed=true]{background:var(--on);color:#fff}
+.rows{display:flex;flex-direction:column}
+.row{border-top:1px solid var(--line);transition:opacity .3s}
+.row.dim{opacity:.32}
+.line{display:grid;grid-template-columns:var(--cols);gap:5px;align-items:center;width:100%;border:0;background:transparent;text-align:left;padding:5px 0;cursor:pointer;border-radius:10px}
+.line:hover{background:color-mix(in srgb,var(--off) 45%,transparent)}
+.rk{font-size:12px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.nm{position:relative;display:flex;align-items:center;min-width:0;font-size:14px;letter-spacing:.05em}
+.nm::after{content:attr(data-full);position:absolute;left:-4px;bottom:calc(100% + 8px);background:var(--ink);color:var(--bg);padding:6px 11px;border-radius:9px;font-size:12px;letter-spacing:0;white-space:nowrap;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .18s,transform .18s;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.nm::before{content:"";position:absolute;left:10px;bottom:calc(100% + 3px);width:9px;height:9px;background:var(--ink);transform:rotate(45deg) translateY(4px);opacity:0;transition:opacity .18s,transform .18s;z-index:6;pointer-events:none}
+.line:hover .nm::after,.line:focus-visible .nm::after{opacity:1;transform:none}
+.line:hover .nm::before,.line:focus-visible .nm::before{opacity:1;transform:rotate(45deg)}
+.dname{font-size:17px;margin:0}
+.opp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.opp span{padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-size:12px;letter-spacing:.04em}
+.opp span.h{border-color:var(--on)}
+.pts{text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.cell{height:32px;border-radius:7px;background:var(--off);color:#fff;font-size:13px;display:grid;place-items:center;font-variant-numeric:tabular-nums;transition:background .35s ease,transform .35s ease,box-shadow .3s;transition-delay:calc(var(--k)*14ms)}
+.cell.on{background:var(--on)}
+.cell.edge{background:var(--on-2);box-shadow:inset 0 0 0 2px color-mix(in srgb,#fff 35%,transparent)}
+.cell.q{background:var(--q-off)}
+.cell.q.on{background:var(--q)}
+.cell.q.edge{background:var(--q-2)}
+.cell.lock{background:var(--gold);transform:scale(1.04)}
+.cell .p{display:none;font-size:12px;letter-spacing:-.01em;white-space:nowrap}
+.cell .p i,.cell .p s{font-style:normal;text-decoration:none}
+.cell .n{display:inline}
+.has-pts .cell .p{display:inline}
+.has-pts .cell .n{display:none}
+.has-pts .cell.on{cursor:pointer}
+.has-pts .cell.on:hover{filter:brightness(1.12)}
+.cell.sel{box-shadow:0 0 0 2px var(--ink)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));pointer-events:none;transform:translateY(110%);transition:transform .4s cubic-bezier(.2,.9,.3,1)}
+.sheet.open{transform:none}
+.sheet .card{pointer-events:auto;width:100%;max-width:760px;max-height:72vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 -8px 40px rgba(0,0,0,.25);padding:16px 16px 14px}
+.sh-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sh-head h3{margin:0;font-size:18px;font-weight:normal;text-wrap:balance}
+.sh-head p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.sh-x{border:1px solid var(--line);background:transparent;border-radius:50%;width:32px;height:32px;cursor:pointer;flex:none;font-size:16px;line-height:1}
+.sh-list{display:grid;gap:7px;margin-top:14px}
+.sh-row{display:grid;grid-template-columns:minmax(96px,150px) 1fr 62px;gap:10px;align-items:center;font-size:13px}
+.sh-row .tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-row .tn .s{display:none;letter-spacing:.05em}
+@media (max-width:560px){.sh-row .tn .s{display:inline}}
+.sh-row.me .tn{color:var(--on-2)}
+.sh-row .rng{text-align:right;font-variant-numeric:tabular-nums}
+.sh-bar{position:relative;height:12px;border-radius:6px;background:var(--off)}
+.sh-bar i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--on);transition:left .45s,width .45s}
+.sh-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.7}
+.sh-row.me .sh-bar i{background:var(--gold)}
+.sh-note{font-size:12px;color:var(--muted);margin:12px 0 0}
+.hb.q:hover{background:var(--q-off)}
+.hb.q[aria-pressed=true]{background:var(--q);color:#fff}
+.cell.hl{box-shadow:0 0 0 2px var(--ink)}
+.gapcol{display:block}
+.intro .cell{animation:pop .55s cubic-bezier(.2,.9,.3,1.25) backwards;animation-delay:calc(var(--d)*1ms);transition-delay:0s}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+.row .drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s ease}
+.row.open .drawer{grid-template-rows:1fr}
+.drawer>div{overflow:hidden}
+.dbody{padding:8px 4px 16px;display:grid;gap:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--off)}
+.chip.gold{background:var(--gold-soft);color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+.stat b{font-weight:normal;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:12px;color:var(--muted)}
+.range{position:relative;height:34px;border-radius:10px;background:var(--off);display:grid;grid-template-columns:repeat(12,1fr);font-size:11px;color:var(--muted);align-items:end}
+.range i{font-style:normal;text-align:center;padding-bottom:3px;position:relative;z-index:1}
+.fill{position:absolute;top:0;bottom:0;border-radius:10px;background:color-mix(in srgb,var(--on) 28%,transparent);border:2px solid var(--on);transition:left .5s cubic-bezier(.3,.8,.3,1),width .5s cubic-bezier(.3,.8,.3,1)}
+.cut{position:absolute;top:-4px;bottom:-4px;left:50%;border-left:2px dashed var(--muted)}
+.dtext{font-size:14px;color:var(--muted);margin:0}
+.dtext b{font-weight:normal;color:var(--ink)}
+
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:12px 2px 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+.info{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:16px}
+.info h2{font-size:15px;font-weight:normal;margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.info p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.foot{font-size:12px;color:var(--muted);margin-top:18px}
+.tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card);margin:0 0 16px}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:8px 20px;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+.tabs button[aria-selected=true]{background:var(--on);color:#fff}
+.tabs button:not([aria-selected=true]):hover{background:var(--off)}
+[hidden]{display:none!important}
+.stage-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.stage-head h2{margin:0 0 4px;font-size:15px;font-weight:normal;text-transform:uppercase;letter-spacing:.05em}
+.stage-head p{margin:0;font-size:13px;color:var(--muted);max-width:62ch}
+.stage-tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn[aria-pressed=true]{background:var(--off);border-color:var(--on)}
+.stage{position:relative;height:min(64vh,580px);min-height:380px;border-radius:14px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.stage canvas:active{cursor:grabbing}
+.stage-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);font-size:14px;pointer-events:none}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:7px 11px;font-size:12px;line-height:1.35;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;max-width:220px}
+.tip.on{opacity:1;transform:none}
+.chips3{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chips3 button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:12px;letter-spacing:.04em;cursor:pointer;transition:background .2s,border-color .2s}
+.chips3 button:hover{border-color:var(--on)}
+.chips3 button[aria-pressed=true]{background:var(--on);color:#fff;border-color:var(--on)}
+.sel3{font-size:14px;color:var(--muted);margin:10px 0 0;min-height:1.4em}
+.sel3 b{font-weight:normal;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.3s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:860px){.cell .p{font-size:11px}}
+@media (max-width:720px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .info{grid-template-columns:1fr}
+  .ctl{grid-template-columns:auto 1fr}
+  .big{display:none}
+}
+@media (max-width:560px){
+  .wrap{padding:16px 12px 40px}
+  .matrix{--cols:14px 32px 22px repeat(6,minmax(0,1fr)) 6px repeat(6,minmax(0,1fr));padding:10px 8px 6px}
+  .grp,.heads,.line{gap:3px}
+  .nm{font-size:12px}.pts{font-size:12px}.rk{font-size:10px}
+  .nm::after{left:-20px}.nm::before{left:-6px}
+  .cell{height:26px;border-radius:5px;font-size:10px}
+  .has-pts .cell{height:36px}
+  .has-pts .cell .p{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.1;gap:1px}
+  .has-pts .cell .p s{display:none}
+  .sh-row{grid-template-columns:38px 1fr 54px}
+  .sh-row .tn .f{display:none}
+  .hb{font-size:10px;padding:3px 0}
+  .grp .g{font-size:12px}.grp .g small{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="eyebrow" id="eyebrow">3F Superliga · 7 runder tilbage (15 af 22 spillet)</div>
+    <div class="tools">
+      <button class="btn" id="share" type="button">Del</button>
+      <button class="btn" id="theme" type="button" aria-label="Skift mellem lys og mørk tilstand">Mørk</button>
+    </div>
+  </div>
+
+  <h1>Hvor kan hvert hold <span>stadig ende</span> i grundspillet?</h1>
+  <p class="lede">Hold musen over en forkortelse for at se klubbens navn. Tryk på et hold for detaljer og resterende kampe, tryk på et pladsnummer for at se hvem der kan nå den plads, eller træk i skyderen for at se hvordan mulighederne lukker sig, jo færre runder der er tilbage.</p>
+
+  <div class="tabs" role="tablist" aria-label="Visning">
+    <button type="button" role="tab" id="tab-m" aria-selected="true" aria-controls="view-matrix">Matrix</button>
+    <button type="button" role="tab" id="tab-3" aria-selected="false" aria-controls="view-3d">3D</button>
+  </div>
+
+  <div id="view-matrix" role="tabpanel" aria-labelledby="tab-m">
+  <div class="panel">
+    <div class="ctl">
+      <button class="play" id="play" type="button" aria-label="Spol frem">
+        <svg viewBox="0 0 16 16" id="playicon"><path d="M3 1.5v13l11-6.5z"/></svg>
+      </button>
+      <div class="sl">
+        <label for="left"><span>Runder tilbage</span><b id="leftlbl">7 af 22</b></label>
+        <input type="range" id="left" min="0" max="7" step="1" value="7">
+      </div>
+      <div class="big"><span id="bigN">7</span><small>runder</small></div>
+    </div>
+    <p class="hint" id="hint"></p>
+  </div>
+
+  <div class="matrix intro" id="matrix">
+    <div class="grp">
+      <div class="sp"></div>
+      <div class="g g-champ">Top 6<small>Mesterskabsspil</small></div>
+      <div class="gap"></div>
+      <div class="g g-qual">Bund 6<small>Kvalifikationsspil</small></div>
+    </div>
+    <div class="heads" id="heads"></div>
+    <div class="rows" id="rows"></div>
+    <div class="legend">
+      <span><i style="background:var(--on)"></i>Mesterskabsspil (plads 1-6)</span>
+      <span><i style="background:var(--q)"></i>Kvalifikationsspil (plads 7-12)</span>
+      <span><i style="background:var(--on-2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)"></i>Bedst / dårligst mulige placering</span>
+      <span><i style="background:var(--gold)"></i>Placeringen er afgjort</span>
+      <span><i style="background:var(--off);outline:1px solid var(--line)"></i>Kan ikke nås</span>
+      <span id="ptsnote" style="display:none">Tal i felterne: slutpoint holdet kan have, hvis det ender på pladsen. Tryk på et felt for at se de andres mulige point.</span>
+    </div>
+  </div>
+
+  <div class="info">
+    <div class="panel" style="margin:0">
+      <h2>Hvad er tilbage i grundspillet?</h2>
+      <p>Alle hold spiller 22 runder (hjemme og ude mod alle 11 modstandere), før ligaen deles i Top 6 (Mesterskabsspil) og Bund 6 (Kvalifikationsspil). Pointene tages med over i slutspillet.</p>
+      <p id="leftinfo">Der er 6 runder og dermed højst 18 point tilbage pr. hold.</p>
+    </div>
+    <div class="panel" style="margin:0" id="example"></div>
+  </div>
+  </div>
+
+  <div id="view-3d" role="tabpanel" aria-labelledby="tab-3" hidden>
+    <div class="panel">
+      <div class="stage-head">
+        <div>
+          <h2>Mulige slutpoint i 3D</h2>
+          <p>Hver søjle er ét felt fra matrixen. Den går fra holdets laveste til højeste mulige slutpoint, hvis det ender på pladsen. Den grønne flade er Mesterskabsspil (plads 1-6) og den blå er Kvalifikationsspil (7-12). Træk for at dreje, knib eller scroll for at zoome, og tryk på en søjle for at fremhæve holdet.</p>
+        </div>
+        <div class="stage-tools">
+          <button class="btn" type="button" id="g-spin" aria-pressed="true">Drej automatisk</button>
+          <button class="btn" type="button" id="g-reset">Nulstil visning</button>
+        </div>
+      </div>
+      <div class="stage" id="stage"><div class="stage-msg" id="stagemsg">Indlæser 3D …</div><div class="tip" id="tip"></div></div>
+      <div class="chips3" id="chips3"></div>
+      <p class="sel3" id="sel3"></p>
+    </div>
+  </div>
+
+  <p class="foot"><span id="asof">Stilling pr. 27. november 2026.</span> Opdateres automatisk hver dag. Placeringerne er regnet ud fra de faktiske resterende kampe: hver kamp giver 3 point til vinderen eller 1 til hver ved uafgjort, så to hold, der mødes, ikke begge kan tage de 3 point. Ved pointlighed afgør indbyrdes opgør og mål, og det kan ikke forudsiges, så i den situation tæller både det bedste og det dårligste udfald som muligt. Udsatte kampe er ikke medregnet.</p>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Mulige point i dette scenarie"><div class="card" id="sheetcard"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var TEAMS=[
+    {n:'FC Midtjylland',s:'FCM',p:35,c:['#c8102e','#15191c']},
+    {n:'FC København',s:'FCK',p:32,c:['#1d4fa3','#ffffff']},
+    {n:'Viborg FF',s:'VFF',p:27,c:['#1e9e55','#ffffff']},
+    {n:'FC Nordsjælland',s:'FCN',p:26,c:['#e8741c','#f2c230']},
+    {n:'Brøndby IF',s:'BIF',p:22,c:['#f2c230','#1d4fa3']},
+    {n:'OB',s:'OB',p:20,c:['#2b6cc4','#ffffff']},
+    {n:'AC Horsens',s:'ACH',p:19,c:['#f2c230','#15191c']},
+    {n:'AGF',s:'AGF',p:18,c:['#ffffff','#1d4fa3']},
+    {n:'Silkeborg IF',s:'SIF',p:15,c:['#2a7fd1','#bfe0ff']},
+    {n:'Randers FC',s:'RFC',p:12,c:['#2a5fb0','#ffffff']},
+    {n:'Lyngby Boldklub',s:'LBK',p:11,c:['#1d4fa3','#ffffff']},
+    {n:'Sønderjyske',s:'SJF',p:9,c:['#1d63b8','#ffffff']}
+  ];
+  /* DATA opdateres automatisk af et planlagt job. Ret kun denne linje. */
+  var DATA={"asof":"30. november 2026","played":16,"done":[],"pts":{"FC Midtjylland":36,"FC København":33,"Viborg FF":30,"FC Nordsjælland":26,"Brøndby IF":23,"OB":23,"AC Horsens":19,"AGF":21,"Silkeborg IF":15,"Randers FC":15,"Lyngby Boldklub":11,"Sønderjyske":10}};
+  /* CELLS: slutpoint pr. felt og de andres mulige point, beregnet af det planlagte job. Ret kun denne linje. */
+  var CELLS={"sig":"16|","order":["FCM","FCK","VFF","FCN","BIF","OB","ACH","AGF","SIF","RFC","LBK","SJF"],"cells":{"FCM":{"1":[36,54,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"2":[36,51,[36,51,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"3":[36,48,[36,48,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"4":[36,44,[36,44,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"5":[36,41,[36,41,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"6":[36,39,[36,39,33,51,31,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"7":[36,38,[36,38,36,51,36,48,26,44,23,41,26,41,20,37,24,39,16,33,16,33,11,27,10,28]]},"FCK":{"1":[36,51,[36,51,36,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"2":[33,51,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"3":[33,48,[36,54,33,48,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"4":[33,44,[36,54,33,44,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"5":[33,41,[36,54,33,41,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"6":[33,39,[36,54,33,39,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"7":[33,38,[36,54,33,38,31,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"8":[33,35,[36,54,33,35,33,48,26,44,23,41,23,41,22,37,24,39,16,33,16,33,12,29,10,28]],"9":[33,33,[36,51,33,33,33,48,33,42,33,39,33,39,33,37,33,39,18,33,18,33,14,26,10,25]]},"VFF":{"1":[36,48,[36,48,33,48,36,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"2":[33,48,[36,54,33,51,33,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"3":[30,48,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"4":[30,43,[36,54,33,51,30,43,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"5":[30,41,[36,54,33,51,30,41,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"6":[30,39,[36,54,33,51,30,39,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"7":[30,38,[36,54,33,51,30,38,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"8":[30,35,[36,54,33,51,30,35,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"9":[30,33,[36,54,33,51,30,33,27,44,24,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"10":[30,31,[37,51,34,48,30,31,30,44,30,41,30,41,30,37,30,39,30,33,30,33,11,29,11,25]]},"FCN":{"1":[36,44,[36,44,33,44,30,43,36,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"2":[33,44,[36,54,33,51,30,48,33,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"3":[30,44,[36,54,33,51,30,48,30,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"4":[27,44,[36,54,33,51,30,48,27,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"5":[26,41,[36,54,33,51,30,48,26,41,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"6":[26,39,[36,54,33,51,30,48,26,39,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"7":[26,38,[36,54,33,51,30,48,26,38,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"8":[26,35,[36,54,33,51,30,48,26,35,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"9":[26,33,[36,54,33,51,30,48,26,33,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"10":[26,31,[36,54,33,51,30,48,26,31,23,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"11":[26,29,[36,54,33,51,30,48,26,29,26,41,23,41,22,37,24,39,15,33,15,33,12,29,10,28]],"12":[26,26,[36,52,33,46,33,46,26,26,26,38,26,38,26,34,26,37,26,31,26,31,26,27,26,28]]},"BIF":{"1":[36,41,[36,41,33,41,30,41,26,41,36,41,23,39,19,37,21,39,15,33,15,33,11,29,10,28]],"2":[33,41,[36,54,33,51,30,48,26,44,33,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"3":[30,41,[36,54,33,51,30,48,26,44,30,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"4":[27,41,[36,54,33,51,30,48,26,44,27,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"5":[25,41,[36,54,33,51,30,48,26,44,25,41,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"6":[23,39,[36,54,33,51,30,48,26,44,23,39,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"7":[23,38,[36,54,33,51,30,48,26,44,23,38,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"8":[23,35,[36,54,33,51,30,48,26,44,23,35,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"9":[23,33,[36,54,33,51,30,48,26,44,23,33,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"10":[23,31,[36,54,33,51,30,48,26,44,23,31,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"11":[23,29,[36,54,33,51,30,48,26,44,23,29,23,41,19,37,21,39,15,33,15,33,11,29,10,28]],"12":[23,26,[36,54,33,51,30,48,26,44,23,26,24,41,23,37,23,39,23,33,23,33,23,29,23,28]]},"OB":{"1":[36,41,[36,41,33,41,30,41,26,41,23,39,36,41,19,37,21,37,15,33,15,33,11,29,10,28]],"2":[33,41,[36,54,33,51,30,48,26,44,23,41,33,41,19,37,21,39,15,33,15,33,11,29,10,28]],"3":[30,41,[36,54,33,51,30,48,26,44,23,41,30,41,19,37,21,39,15,33,15,33,11,29,10,28]],"4":[27,41,[36,54,33,51,30,48,26,44,23,41,27,41,19,37,21,39,15,33,15,33,11,29,10,28]],"5":[25,41,[36,54,33,51,30,48,26,44,23,41,25,41,19,37,21,39,15,33,15,33,11,29,10,28]],"6":[24,39,[36,54,33,51,30,48,26,44,23,41,24,39,19,37,21,39,15,33,15,33,11,29,10,28]],"7":[23,38,[36,54,33,51,30,48,26,44,23,41,23,38,19,37,21,39,15,33,15,33,11,29,10,28]],"8":[23,35,[36,54,33,51,30,48,26,44,23,41,23,35,19,37,21,39,15,33,15,33,11,29,10,28]],"9":[23,33,[36,54,33,51,30,48,26,44,23,41,23,33,19,37,21,39,15,33,15,33,11,29,10,28]],"10":[23,31,[36,54,33,51,30,48,26,44,23,41,23,31,19,37,21,39,15,33,15,33,11,29,10,28]],"11":[23,29,[36,54,33,51,30,48,26,44,23,41,23,29,19,37,21,39,15,33,15,33,11,29,10,28]],"12":[23,26,[36,54,33,51,30,48,26,44,24,41,23,26,23,37,24,39,23,33,23,33,23,29,23,28]]},"ACH":{"1":[37,37,[36,37,33,37,31,37,26,37,23,36,24,36,37,37,22,37,16,33,16,33,11,26,10,28]],"2":[33,37,[36,54,33,48,30,48,26,41,23,38,23,38,33,37,21,39,15,33,15,33,11,29,10,28]],"3":[30,37,[36,54,33,51,30,48,26,44,23,41,23,41,30,37,21,39,15,33,15,33,11,29,10,28]],"4":[27,37,[36,54,33,51,30,48,26,44,23,41,23,41,27,37,21,39,15,33,15,33,11,29,10,28]],"5":[25,37,[36,54,33,51,30,48,26,44,23,41,23,41,25,37,21,39,15,33,15,33,11,29,10,28]],"6":[23,37,[36,54,33,51,30,48,26,44,23,41,23,41,23,37,21,39,15,33,15,33,11,29,10,28]],"7":[21,35,[36,54,33,51,30,48,26,44,23,41,23,41,21,35,21,39,15,33,15,33,11,29,10,28]],"8":[19,35,[36,54,33,51,30,48,26,44,23,41,23,41,19,35,21,39,15,33,15,33,11,29,10,28]],"9":[19,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,33,21,39,15,33,15,33,11,29,10,28]],"10":[19,31,[36,54,33,51,30,48,26,44,23,41,23,41,19,31,21,39,15,33,15,33,11,29,10,28]],"11":[19,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,29,21,39,15,33,15,33,11,29,10,28]],"12":[19,26,[36,54,33,51,30,48,26,44,23,41,23,41,19,26,21,39,19,33,19,33,19,29,19,28]]},"AGF":{"1":[36,39,[36,39,33,39,30,39,26,39,23,39,23,38,19,37,36,39,15,33,15,33,11,29,10,28]],"2":[33,39,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,33,39,15,33,15,33,11,29,10,28]],"3":[30,39,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,30,39,15,33,15,33,11,29,10,28]],"4":[27,39,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,27,39,15,33,15,33,11,29,10,28]],"5":[25,39,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,25,39,15,33,15,33,11,29,10,28]],"6":[23,39,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,23,39,15,33,15,33,11,29,10,28]],"7":[21,37,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,37,15,33,15,33,11,29,10,28]],"8":[21,35,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,35,15,33,15,33,11,29,10,28]],"9":[21,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,33,15,33,15,33,11,29,10,28]],"10":[21,31,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,31,15,33,15,33,11,29,10,28]],"11":[21,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,29,15,33,15,33,11,29,10,28]],"12":[21,26,[36,54,33,51,30,48,26,44,23,41,24,41,21,37,21,26,21,33,21,33,21,29,21,28]]},"SIF":{"2":[33,33,[39,51,33,33,33,33,29,33,26,33,23,33,22,33,24,33,33,33,18,30,14,29,13,25]],"3":[30,33,[36,54,33,51,30,45,26,44,23,38,23,41,19,37,21,39,30,33,15,31,11,29,10,28]],"4":[27,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,27,33,15,33,11,29,10,28]],"5":[25,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,25,33,15,33,11,29,10,28]],"6":[23,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,23,33,15,33,11,29,10,28]],"7":[21,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,21,33,15,33,11,29,10,28]],"8":[19,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,19,33,15,33,11,29,10,28]],"9":[16,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,16,33,15,33,11,29,10,28]],"10":[15,31,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,31,15,33,11,29,10,28]],"11":[15,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,29,15,33,11,29,10,28]],"12":[15,26,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,26,16,33,15,29,15,28]]},"RFC":{"2":[33,33,[39,51,33,33,33,33,29,33,26,33,23,33,22,33,24,33,21,30,33,33,14,29,13,25]],"3":[30,33,[36,54,33,51,30,48,26,44,23,41,23,38,19,37,21,36,15,31,30,33,11,29,10,28]],"4":[27,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,27,33,11,29,10,28]],"5":[25,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,25,33,11,29,10,28]],"6":[23,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,23,33,11,29,10,28]],"7":[21,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,21,33,11,29,10,28]],"8":[19,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,19,33,11,29,10,28]],"9":[16,33,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,16,33,11,29,10,28]],"10":[15,31,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,31,11,29,10,28]],"11":[15,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,29,11,29,10,28]],"12":[15,26,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,16,33,15,26,15,29,15,28]]},"LBK":{"4":[27,29,[36,54,33,49,30,48,26,29,23,29,23,29,19,29,21,29,15,29,15,29,27,29,10,26]],"5":[25,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,35,21,39,15,33,15,33,25,29,10,26]],"6":[23,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,23,29,10,28]],"7":[21,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,21,29,10,28]],"8":[19,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,19,29,10,28]],"9":[16,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,16,29,10,28]],"10":[15,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,15,29,10,28]],"11":[12,29,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,12,29,10,28]],"12":[11,26,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,26,12,28]]},"SJF":{"4":[28,28,[36,54,33,51,31,45,26,28,24,28,23,28,20,28,22,28,15,28,15,28,13,26,28,28]],"5":[25,28,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,36,15,30,15,30,11,26,25,28]],"6":[23,28,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,23,28]],"7":[21,28,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,21,28]],"8":[19,28,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,19,28]],"9":[16,28,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,16,28]],"10":[15,28,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,15,28]],"11":[12,28,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,11,29,12,28]],"12":[10,26,[36,54,33,51,30,48,26,44,23,41,23,41,19,37,21,39,15,33,15,33,12,29,10,26]]}}};
+  TEAMS.forEach(function(t){if(DATA.pts[t.n]!=null)t.p=DATA.pts[t.n];});
+  TEAMS.sort(function(a,b){return b.p-a.p;});
+  var TOTAL=22, PLAYED=DATA.played, MAXLEFT=TOTAL-PLAYED, DONE=(DATA.done||[]).slice().sort(), SIG=PLAYED+'|'+DONE.join(',');
+  var state={left:MAXLEFT,open:null,pos:null,timer:null,sheet:null};
+  var $=function(id){return document.getElementById(id)};
+  var rowsEl=$('rows'), headsEl=$('heads');
+  $('left').max=Math.max(MAXLEFT,7); $('left').value=MAXLEFT;
+  $('eyebrow').textContent='3F Superliga · '+MAXLEFT+' runder tilbage ('+PLAYED+' af '+TOTAL+' spillet'+(DONE.length?', '+DONE.length+(DONE.length===1?' kamp':' kampe')+' i runde '+(PLAYED+1)+' spillet':'')+')';
+  $('asof').textContent='Stilling pr. '+DATA.asof+'.';
+  $('leftinfo').textContent=MAXLEFT===1?'Der er 1 runde og dermed højst 3 point tilbage pr. hold.':'Der er '+MAXLEFT+' runder og dermed højst '+(3*MAXLEFT)+' point tilbage pr. hold.';
+
+  /* Resterende kampe pr. runde (hjemme-ude), fra superstats.dk / superliga.dk */
+  var FIX={
+    16:'SJF-BIF RFC-ACH LBK-VFF FCK-FCM SIF-AGF OB-FCN',
+    17:'AGF-RFC FCM-SIF FCN-LBK BIF-OB ACH-FCK VFF-SJF',
+    18:'SJF-AGF FCK-VFF LBK-BIF FCM-OB SIF-RFC FCN-ACH',
+    19:'OB-LBK RFC-SJF BIF-FCN VFF-SIF AGF-FCK ACH-FCM',
+    20:'OB-AGF FCK-RFC LBK-ACH FCM-VFF SIF-BIF FCN-SJF',
+    21:'SJF-LBK FCK-SIF RFC-FCM VFF-BIF AGF-FCN ACH-OB',
+    22:'OB-RFC LBK-FCK FCM-AGF BIF-ACH SIF-SJF FCN-VFF'
+  };
+  function idxOf(a){for(var i=0;i<TEAMS.length;i++)if(TEAMS[i].s===a)return i;return -1;}
+  /* kampe fra og med runde 'from' til 22, som [hjemme, ude] holdindeks */
+  function matchesFrom(from){
+    var out=[];
+    for(var r=Math.max(from,16);r<=TOTAL;r++){
+      if(!FIX[r])continue;
+      FIX[r].split(' ').forEach(function(s){if(DONE.indexOf(s)>=0)return;var x=s.split('-');out.push([idxOf(x[0]),idxOf(x[1])]);});
+    }
+    return out;
+  }
+  /* Præcis beregning: bedste og dårligste mulige placering ud fra de faktiske resterende kampe.
+     Ved pointlighed regnes både bedste og værste udfald, fordi indbyrdes opgør og mål afgør. */
+  function solveRanges(pts, matches){
+    var N=pts.length, res=[];
+    for(var i=0;i<N;i++) res.push([bestPos(i),worstPos(i)]);
+    return res;
+    function anyCombo(arr,k,test){
+      var found=false, idx=[];
+      (function rec(s){
+        if(idx.length===k){ if(test(idx.map(function(x){return arr[x];}))){found=true;return true;} return false; }
+        for(var x=s;x<arr.length;x++){ idx.push(x); if(rec(x+1))return true; idx.pop(); }
+        return false;
+      })(0);
+      return found;
+    }
+    function bestPos(i){
+      var own=0, others=[];
+      matches.forEach(function(m){ if(m[0]===i||m[1]===i) own++; else others.push(m); });
+      var P=pts[i]+3*own, forced=[], free=[];
+      for(var j=0;j<N;j++){ if(j===i)continue; if(pts[j]>P) forced.push(j); else free.push(j); }
+      for(var k=0;k<=free.length;k++){
+        var ok=anyCombo(free,k,function(extra){
+          var T={}; forced.forEach(function(t){T[t]=1}); extra.forEach(function(t){T[t]=1});
+          var cap=new Array(N), ms=[];
+          for(var j=0;j<N;j++)cap[j]=P-pts[j];
+          others.forEach(function(m){ if(!T[m[0]]&&!T[m[1]]) ms.push(m); });
+          return capFeasible(ms,cap);
+        });
+        if(ok) return 1+forced.length+k;
+      }
+      return N;
+    }
+    function capFeasible(ms,cap){
+      var c=cap.slice();
+      var order=ms.slice().sort(function(a,b){return Math.min(c[a[0]],c[a[1]])-Math.min(c[b[0]],c[b[1]]);});
+      var inv=[]; for(var t=0;t<N;t++)inv.push(0);
+      order.forEach(function(m){inv[m[0]]++;inv[m[1]]++;});
+      function rec(p){
+        if(p===order.length)return true;
+        var rem=order.length-p, sum=0;
+        for(var t=0;t<N;t++){ if(inv[t]>0){ if(c[t]<0)return false; sum+=c[t]; } }
+        if(sum<2*rem) return false;
+        var a=order[p][0], b=order[p][1];
+        inv[a]--;inv[b]--;
+        var ok=false;
+        if(c[a]>=1&&c[b]>=1){ c[a]--;c[b]--; ok=rec(p+1); c[a]++;c[b]++; }
+        if(!ok&&c[a]>=3){ c[a]-=3; ok=rec(p+1); c[a]+=3; }
+        if(!ok&&c[b]>=3){ c[b]-=3; ok=rec(p+1); c[b]+=3; }
+        inv[a]++;inv[b]++;
+        return ok;
+      }
+      return rec(0);
+    }
+    function worstPos(i){
+      var p=pts[i], base=new Array(N), others=[];
+      for(var j=0;j<N;j++)base[j]=0;
+      matches.forEach(function(m){
+        if(m[0]===i) base[m[1]]+=3; else if(m[1]===i) base[m[0]]+=3; else others.push(m);
+      });
+      var cand=[]; for(var j=0;j<N;j++) if(j!==i) cand.push(j);
+      for(var k=cand.length;k>=0;k--){
+        if(anyCombo(cand,k,function(S){ return deficitFeasible(S); })) return 1+k;
+      }
+      return 1;
+      function deficitFeasible(S){
+        var inS={}; S.forEach(function(t){inS[t]=1});
+        var need=new Array(N), ss=[];
+        for(var j=0;j<N;j++) need[j]=inS[j]?Math.max(0,p-pts[j]-base[j]):0;
+        others.forEach(function(m){
+          var a=m[0],b=m[1];
+          if(inS[a]&&inS[b]) ss.push(m);
+          else if(inS[a]) need[a]=Math.max(0,need[a]-3);
+          else if(inS[b]) need[b]=Math.max(0,need[b]-3);
+        });
+        var left=new Array(N); for(var j=0;j<N;j++)left[j]=0;
+        ss.forEach(function(m){left[m[0]]++;left[m[1]]++;});
+        function rec(q){
+          var sum=0;
+          for(var t=0;t<N;t++){ if(need[t]>3*left[t]) return false; sum+=need[t]; }
+          if(sum===0) return true;
+          if(q===ss.length) return false;
+          if(sum>3*(ss.length-q)) return false;
+          var a=ss[q][0], b=ss[q][1];
+          left[a]--;left[b]--;
+          var ok=false, na=need[a], nb=need[b];
+          need[a]=Math.max(0,na-3); ok=rec(q+1); need[a]=na;
+          if(!ok){ need[b]=Math.max(0,nb-3); ok=rec(q+1); need[b]=nb; }
+          if(!ok){ need[a]=Math.max(0,na-1); need[b]=Math.max(0,nb-1); ok=rec(q+1); need[a]=na; need[b]=nb; }
+          left[a]++;left[b]++;
+          return ok;
+        }
+        return rec(0);
+      }
+    }
+  }
+  var cache={};
+  function calc(left){
+    if(!cache[left]){
+      var pts=TEAMS.map(function(t){return t.p;});
+      var ms=matchesFrom(TOTAL-left+1), r=solveRanges(pts,ms);
+      cache[left]=TEAMS.map(function(t,i){
+        var n=ms.filter(function(m){return m[0]===i||m[1]===i;}).length;
+        return {max:t.p+3*n,best:r[i][0],worst:r[i][1],rem:n};
+      });
+    }
+    return cache[left];
+  }
+
+  /* header */
+  var h='<div></div><div class="lbl">Klub</div><div class="pt">Pt.</div>';
+  for(var k=1;k<=12;k++){
+    if(k===7)h+='<div></div>';
+    h+='<button class="hb'+(k>=7?' q':'')+'" type="button" data-pos="'+k+'" aria-pressed="false" title="Hvem kan ende som nr. '+k+'?">'+k+'</button>';
+  }
+  headsEl.innerHTML=h;
+
+  /* rows */
+  TEAMS.forEach(function(t,i){
+    var r=document.createElement('div');
+    r.className='row'; r.dataset.i=i;
+    var cells='';
+    for(var k=1;k<=12;k++){
+      if(k===7)cells+='<span class="gapcol"></span>';
+      cells+='<span class="cell" data-k="'+k+'" style="--k:'+(k-1)+';--d:'+(i*45+k*22)+'"></span>';
+    }
+    r.innerHTML=
+      '<button class="line" type="button" aria-expanded="false">'+
+        '<span class="rk">'+(i+1)+'</span>'+
+        '<span class="nm" data-full="'+t.n+'">'+t.s+'</span>'+
+        '<span class="pts">'+t.p+'</span>'+cells+
+      '</button>'+
+      '<div class="drawer"><div><div class="dbody"></div></div></div>';
+    rowsEl.appendChild(r);
+  });
+
+  function status(b,w){
+    if(w<=6)return {t:'Mesterskabsspil sikret',gold:true};
+    if(b>=7)return {t:'Kvalifikationsspil sikret',gold:true};
+    return {t:'Åbent: Top 6 eller Bund 6',gold:false};
+  }
+  function signed(n){return n>0?'+'+n:(n<0?'−'+Math.abs(n):'0')}
+
+  function oppHtml(i){
+    var list=matchesFrom(TOTAL-state.left+1).filter(function(m){return m[0]===i||m[1]===i;});
+    if(!list.length)return '';
+    return '<div class="opp">Resterende kampe: '+list.map(function(m){
+      var h=m[0]===i, o=TEAMS[h?m[1]:m[0]];
+      return '<span class="'+(h?'h':'')+'" title="'+o.n+(h?' (hjemme)':' (ude)')+'">'+o.s+' '+(h?'H':'U')+'</span>';
+    }).join('')+' <em style="font-style:normal">H = hjemme, U = ude</em></div>';
+  }
+  function drawer(i,c){
+    var t=TEAMS[i], sixth=TEAMS[5], lead=TEAMS[0], st=status(c.best,c.worst);
+    var vsLead=t.p-lead.p, vsSix=t.p-sixth.p;
+    var rangeTxt=c.best===c.worst?'Placeringen er afgjort: nr. <b>'+c.best+'</b>.':
+      'Kan ende som nr. <b>'+c.best+'</b> til nr. <b>'+c.worst+'</b> ('+(c.worst-c.best+1)+' mulige pladser).';
+    var leadTxt= i===0?'Er i front':(signed(vsLead)+' til nr. 1');
+    var sixTxt= i===5?'Ligger lige på grænsen':(i<5?signed(vsSix)+' over Top 6-grænsen':signed(vsSix)+' til Top 6-grænsen');
+    var ri='';for(var k=1;k<=12;k++)ri+='<i>'+k+'</i>';
+    return '<h3 class="dname">'+t.n+'</h3>'+
+      '<div class="chips"><span class="chip'+(st.gold?' gold':'')+'">'+st.t+'</span></div>'+
+      oppHtml(i)+
+      '<div class="stats">'+
+        '<div class="stat"><small>Point nu</small><b>'+t.p+'</b><span>efter '+(TOTAL-c.rem)+' kampe</span></div>'+
+        '<div class="stat"><small>Maks. point</small><b>'+c.max+'</b><span>hvis alle '+c.rem+' kampe vindes</span></div>'+
+        '<div class="stat"><small>Til nr. 1</small><b>'+(i===0?'—':signed(vsLead))+'</b><span>'+leadTxt+'</span></div>'+
+        '<div class="stat"><small>Til nr. 6</small><b>'+(i===5?'0':signed(vsSix))+'</b><span>'+sixTxt+'</span></div>'+
+      '</div>'+
+      '<div class="range" aria-hidden="true">'+ri+'<span class="cut"></span><span class="fill" style="left:'+((c.best-1)/12*100)+'%;width:'+((c.worst-c.best+1)/12*100)+'%"></span></div>'+
+      '<p class="dtext">'+rangeTxt+'</p>';
+  }
+
+  function ptsOn(){return !!(CELLS&&CELLS.cells&&CELLS.sig===SIG&&state.left===MAXLEFT);}
+  function cellInfo(i,k){var c=CELLS.cells[TEAMS[i].s];return c&&c[k]?c[k]:null;}
+  function rng(a,b){return a===b?String(a):a+'–'+b;}
+  function renderSheet(){
+    var sh=$('sheet'), card=$('sheetcard');
+    if(!state.sheet){sh.classList.remove('open');return;}
+    var i=state.sheet.i,k=state.sheet.k,inf=cellInfo(i,k);
+    if(!inf){sh.classList.remove('open');return;}
+    var o=inf[2], lo=1e9, hi=0, rows=[];
+    TEAMS.forEach(function(t,j){
+      var oi=CELLS.order.indexOf(t.s), a=o[2*oi], b=o[2*oi+1];
+      lo=Math.min(lo,a,t.p);hi=Math.max(hi,b);rows.push({t:t,j:j,a:a,b:b});
+    });
+    lo=Math.floor(lo/5)*5; var span=hi-lo||1;
+    var html='<div class="sh-head"><div><h3>Hvis '+TEAMS[i].n+' ender som nr. '+k+'</h3><p>'+TEAMS[i].s+' har så '+rng(inf[0],inf[1])+' point. De andre holds mulige slutpoint i det scenarie:</p></div><button class="sh-x" type="button" id="shx" aria-label="Luk">×</button></div><div class="sh-list">';
+    rows.forEach(function(r){
+      var L=(r.a-lo)/span*100, W=Math.max(1.5,(r.b-r.a)/span*100), M=(r.t.p-lo)/span*100;
+      html+='<div class="sh-row'+(r.j===i?' me':'')+'"><span class="tn" title="'+r.t.n+'"><span class="f">'+r.t.n+'</span><span class="s">'+r.t.s+'</span></span><span class="sh-bar"><i style="left:'+L+'%;width:'+W+'%"></i><b style="left:'+M+'%" title="Point i dag"></b></span><span class="rng">'+rng(r.a,r.b)+'</span></div>';
+    });
+    html+='</div><p class="sh-note">Den sorte streg er pointene i dag. Intervallerne viser laveste og højeste slutpoint, hvis '+TEAMS[i].s+' ender som nr. '+k+'. Ved pointlighed afgør indbyrdes opgør.</p>';
+    card.innerHTML=html; sh.classList.add('open');
+    $('shx').addEventListener('click',function(){state.sheet=null;render();});
+  }
+  function render(){
+    var res=calc(state.left), n=state.left;
+    TEAMS.forEach(function(t,i){
+      var row=rowsEl.children[i], c=res[i];
+      var cells=row.querySelectorAll('.cell');
+      cells.forEach(function(el){
+        var k=+el.dataset.k, on=k>=c.best&&k<=c.worst, edge=on&&(k===c.best||k===c.worst);
+        var lock=c.best===c.worst&&on;
+        el.className='cell'+(k>=7?' q':'')+(on?' on':'')+(edge?' edge':'')+(lock?' lock':'')+(state.pos===k?' hl':'');
+        var inf=on&&ptsOn()?cellInfo(i,k):null;
+        el.innerHTML=(inf?'<span class="p">'+(inf[0]===inf[1]?'<i>'+inf[0]+'</i>':'<i>'+inf[0]+'</i><s>–</s><i>'+inf[1]+'</i>')+'</span>':'')+(edge?'<span class="n">'+k+'</span>':'');
+        el.title=on?(t.n+' kan ende som nr. '+k+(inf?' med '+(inf[0]===inf[1]?inf[0]:inf[0]+'–'+inf[1])+' point':'')):(t.n+' kan ikke nå nr. '+k);
+        if(state.sheet&&state.sheet.i===i&&state.sheet.k===k&&on)el.classList.add('sel');
+      });
+      row.classList.toggle('dim',state.pos!==null&&!(state.pos>=c.best&&state.pos<=c.worst));
+      row.classList.toggle('open',state.open===i);
+      row.querySelector('.line').setAttribute('aria-expanded',state.open===i);
+      if(state.open===i)row.querySelector('.dbody').innerHTML=drawer(i,c);
+    });
+    headsEl.querySelectorAll('.hb').forEach(function(b){b.setAttribute('aria-pressed',state.pos===+b.dataset.pos)});
+    $('matrix').classList.toggle('has-pts',ptsOn());
+    $('ptsnote').style.display=ptsOn()?'inline':'none';
+    if(state.sheet&&!ptsOn())state.sheet=null;
+    renderSheet();
+    $('left').value=n; $('leftlbl').textContent=n+' af '+TOTAL;
+    $('bigN').textContent=n; $('playicon').innerHTML=state.timer?'<path d="M3 1.5h3.6v13H3zM9.4 1.5H13v13H9.4z"/>':'<path d="M3 1.5v13l11-6.5z"/>';
+    var played=TOTAL-n, sure6=res.filter(function(c){return c.worst<=6}).length, sureB=res.filter(function(c){return c.best>=7}).length;
+    var h;
+    if(state.pos!==null){
+      var can=res.filter(function(c){return state.pos>=c.best&&state.pos<=c.worst}).length;
+      h='<em>'+can+' hold</em> kan stadig ende som nr. '+state.pos+'.';
+    }else if(n===MAXLEFT){
+      h='Sådan ser det ud i dag. <em>'+sure6+' hold</em> har Top 6 i hus og <em>'+sureB+'</em> er sikret Bund 6.';
+    }else{
+      h='Hvis kun de sidste '+n+' runder var tilbage, og pointene var som i dag: <em>'+sure6+' hold</em> er sikret Top 6 og <em>'+sureB+'</em> er sikret Bund 6.';
+    }
+    $('hint').innerHTML=h;
+  }
+
+  /* interaktion */
+  rowsEl.addEventListener('click',function(e){
+    var cell=e.target.closest('.cell');
+    if(cell&&cell.classList.contains('on')&&ptsOn()){
+      var ci=+cell.closest('.row').dataset.i, ck=+cell.dataset.k;
+      state.sheet=(state.sheet&&state.sheet.i===ci&&state.sheet.k===ck)?null:{i:ci,k:ck};
+      render(); return;
+    }
+    var line=e.target.closest('.line'); if(!line)return;
+    var i=+line.parentNode.dataset.i;
+    state.open=state.open===i?null:i; render();
+  });
+  headsEl.addEventListener('click',function(e){
+    var b=e.target.closest('.hb'); if(!b)return;
+    var p=+b.dataset.pos; state.pos=state.pos===p?null:p; render();
+  });
+  $('left').addEventListener('input',function(){stop();state.left=+this.value;render();});
+  function stop(){if(state.timer){clearInterval(state.timer);state.timer=null;}}
+  $('play').addEventListener('click',function(){
+    if(state.timer){stop();render();return;}
+    if(state.left===0)state.left=Math.max(MAXLEFT,7);
+    render();
+    state.timer=setInterval(function(){
+      if(state.left>0){state.left--;render();}
+      else{stop();render();}
+    },900);
+    render();
+  });
+
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&state.sheet){state.sheet=null;render();}});
+
+  /* tema */
+  var root=document.documentElement, tbtn=$('theme');
+  function isDark(){return root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+  function syncTheme(){tbtn.textContent=isDark()?'Lys':'Mørk'}
+  tbtn.addEventListener('click',function(){root.dataset.theme=isDark()?'light':'dark';syncTheme();setTimeout(function(){if(g3&&g3.rebuild)g3.rebuild();},30);});
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(function(){if(g3&&g3.rebuild)g3.rebuild();},30);});}catch(e){}
+  syncTheme();
+
+  /* del */
+  function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2200)}
+  $('share').addEventListener('click',function(){
+    var url=location.href;
+    try{
+      navigator.clipboard.writeText(url).then(function(){toast('Link kopieret')},function(){toast('Kopiér linket fra adresselinjen')});
+    }catch(e){toast('Kopiér linket fra adresselinjen')}
+  });
+
+  /* eksempel: Viborg */
+  (function(){
+    var v=TEAMS[2], c=calc(MAXLEFT)[2];
+    if(!v||!c)return;
+    var d6=v.p-TEAMS[5].p;
+    $('example').innerHTML='<h2>Eksempel: '+v.n+' (nr. 3, '+v.p+' pt)</h2>'+
+      '<p>Har '+c.rem+' kampe tilbage og kan nå op på maks. <b style="font-weight:normal;color:var(--ink)">'+c.max+' point</b>. Holdet ligger '+Math.abs(d6)+' point '+(d6>=0?'over':'under')+' Top 6-stregen ('+TEAMS[5].n+' på '+TEAMS[5].p+' pt) og '+(TEAMS[0].p-v.p)+' point efter '+TEAMS[0].n+' på 1. pladsen.</p>';
+  })();
+
+
+  /* ---------- faner og 3D ---------- */
+  var g3={ready:false,loading:false,visible:false,sel:null};
+  var T3='https://cdn.jsdelivr.net/npm/three@0.128.0';
+  function loadScript(src){return new Promise(function(res,rej){var el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el);});}
+  function setView(v,noHash){
+    var is3=v==='3d';
+    $('view-matrix').hidden=is3; $('view-3d').hidden=!is3;
+    $('tab-m').setAttribute('aria-selected',String(!is3)); $('tab-3').setAttribute('aria-selected',String(is3));
+    g3.visible=is3;
+    if(!noHash){try{location.hash=is3?'3d':'matrix';}catch(e){}}
+    if(is3)open3d();
+  }
+  $('tab-m').addEventListener('click',function(){setView('matrix');});
+  $('tab-3').addEventListener('click',function(){setView('3d');});
+  window.addEventListener('hashchange',function(){setView(location.hash==='#3d'?'3d':'matrix',true);});
+
+  function open3d(){
+    if(g3.ready){g3.resize();g3.start();return;}
+    if(g3.loading)return;
+    if(!(CELLS&&CELLS.cells&&CELLS.sig===SIG)){
+      $('stagemsg').textContent='3D-visningen bruger de beregnede slutpoint, som ikke er klar lige nu. De kommer igen efter næste natlige opdatering.';
+      return;
+    }
+    g3.loading=true;
+    loadScript(T3+'/build/three.min.js').then(function(){return loadScript(T3+'/examples/js/controls/OrbitControls.js');})
+      .then(function(){ if(!window.THREE||!THREE.OrbitControls)throw new Error('mangler'); init3d(); })
+      .catch(function(){ g3.loading=false; $('stagemsg').textContent='Kunne ikke hente 3D-biblioteket. Tjek forbindelsen og genindlæs siden.'; });
+  }
+
+  function init3d(){
+    var T=window.THREE, stage=$('stage'), tip=$('tip');
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var XS=1.35, ZS=1.55, YS=0.2;
+    var renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    renderer.domElement.setAttribute('role','img');
+    renderer.domElement.setAttribute('aria-label','3D-diagram over mulige slutpoint pr. hold og placering');
+    stage.insertBefore(renderer.domElement,stage.firstChild);
+    var scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,0.1,300), world=new T.Group();
+    scene.add(world);
+    scene.add(new T.AmbientLight(0xffffff,0.72));
+    var sun=new T.DirectionalLight(0xffffff,0.85); sun.position.set(8,16,12); scene.add(sun);
+    var controls=new T.OrbitControls(camera,renderer.domElement);
+    controls.enableDamping=true; controls.dampingFactor=0.08; controls.minDistance=9; controls.maxDistance=48;
+    controls.maxPolarAngle=Math.PI/2.04; controls.target.set(0,3.4,0);
+    controls.autoRotate=!reduce; controls.autoRotateSpeed=0.7;
+    var spinBtn=$('g-spin'); spinBtn.setAttribute('aria-pressed',String(controls.autoRotate));
+    controls.addEventListener('start',function(){controls.autoRotate=false;spinBtn.setAttribute('aria-pressed','false');});
+    spinBtn.addEventListener('click',function(){controls.autoRotate=!controls.autoRotate;spinBtn.setAttribute('aria-pressed',String(controls.autoRotate));});
+    var unit=new T.BoxGeometry(1,1,1), bars=[], t0=performance.now(), animating=true;
+
+    function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+    function col(n){return new T.Color(css(n));}
+    function disposeTree(o){o.traverse(function(c){if(c.geometry&&c.geometry!==unit)c.geometry.dispose();if(c.material){if(c.material.map)c.material.map.dispose();c.material.dispose();}});}
+    function label(text,color,sc,weightPx){
+      var c=document.createElement('canvas'); c.width=512; c.height=128;
+      var x=c.getContext('2d'); x.font='normal '+(weightPx||64)+'px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+      x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=color; x.fillText(text,256,66);
+      var tex=new T.CanvasTexture(c); tex.minFilter=T.LinearFilter;
+      var sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+      sp.scale.set(4*sc,sc,1); return sp;
+    }
+    function px(k){return (k-6.5)*XS;}
+    function pz(i){return (5.5-i)*ZS;}
+
+    function build(animate){
+      while(world.children.length){var ch=world.children[world.children.length-1];world.remove(ch);disposeTree(ch);}
+      bars=[];
+      var ink=css('--ink'), muted=css('--muted'), cOn=col('--on'), cOn2=col('--on-2'), cQ=col('--q'), cQ2=col('--q-2'), cGold=col('--gold');
+      var xmin=px(1)-0.9, xmax=px(12)+0.9, zmin=pz(11)-0.9, zmax=pz(0)+0.9, yTop=62*YS;
+      // gulv, farvet efter gruppe
+      function plane(x0,x1,color,op){
+        var g=new T.PlaneGeometry(x1-x0,zmax-zmin), m=new T.MeshBasicMaterial({color:color,transparent:true,opacity:op,side:T.DoubleSide,depthWrite:false});
+        var p=new T.Mesh(g,m); p.rotation.x=-Math.PI/2; p.position.set((x0+x1)/2,0,(zmin+zmax)/2); world.add(p);
+      }
+      plane(xmin,0,cOn,0.16); plane(0,xmax,cQ,0.16);
+      // skillevæg mellem plads 6 og 7
+      var wall=new T.Mesh(new T.PlaneGeometry(zmax-zmin,yTop*0.8),new T.MeshBasicMaterial({color:new T.Color(ink),transparent:true,opacity:0.05,side:T.DoubleSide,depthWrite:false}));
+      wall.rotation.y=Math.PI/2; wall.position.set(0,yTop*0.4,(zmin+zmax)/2); world.add(wall);
+      // pointskala på bagvæg og venstre væg
+      var lg=[]; for(var v=10;v<=60;v+=10){ var y=v*YS;
+        lg.push(xmin,y,zmin, xmax,y,zmin, xmin,y,zmin, xmin,y,zmax); }
+      var lgeo=new T.BufferGeometry(); lgeo.setAttribute('position',new T.Float32BufferAttribute(lg,3));
+      world.add(new T.LineSegments(lgeo,new T.LineBasicMaterial({color:new T.Color(ink),transparent:true,opacity:0.16})));
+      for(var v2=10;v2<=60;v2+=10){ var lb=label(String(v2),muted,1.0,64); lb.position.set(xmin-0.75,v2*YS,zmin); world.add(lb); }
+      var yt=label('slutpoint',muted,1.0,60); yt.position.set(xmin-0.9,62*YS+0.9,zmin); world.add(yt);
+      // placeringer foran
+      for(var k=1;k<=12;k++){ var pl=label(String(k),k<=6?css('--on-2'):css('--q-2'),1.2,72); pl.position.set(px(k),0.05,zmax+0.75); world.add(pl); }
+      // hold: etiket og linje ved nuværende point
+      TEAMS.forEach(function(t,i){
+        var tl=label(t.s,ink,1.0,72); tl.position.set(xmin-1.7,0.3,pz(i)); world.add(tl);
+        var ln=new T.Mesh(unit,new T.MeshBasicMaterial({color:new T.Color(ink),transparent:true,opacity:0.5}));
+        ln.scale.set(xmax-xmin,0.035,0.035); ln.position.set((xmin+xmax)/2,t.p*YS,pz(i)); world.add(ln);
+        var ci=CELLS.cells[t.s]||{}, ks=Object.keys(ci).map(Number), kmin=Math.min.apply(null,ks), kmax=Math.max.apply(null,ks);
+        ks.forEach(function(kk){
+          var inf=ci[kk], lo=inf[0], hi=inf[1], h=Math.max(0.2,(hi-lo)*YS);
+          var color= kmin===kmax?cGold : (kk<=6?((kk===kmin||kk===kmax)?cOn2:cOn):((kk===kmin||kk===kmax)?cQ2:cQ));
+          var m=new T.Mesh(unit,new T.MeshStandardMaterial({color:color,roughness:0.55,metalness:0.05}));
+          m.scale.set(XS*0.78,animate?0.001:h,ZS*0.66); m.position.set(px(kk),lo*YS+(animate?0.0005:h/2),pz(i));
+          m.userData={i:i,k:kk,lo:lo,hi:hi,h:h,base:lo*YS,delay:(kk*0.045+i*0.035)*1000,done:!animate};
+          world.add(m); bars.push(m);
+        });
+      });
+      applySel(); animating=!!animate; t0=performance.now();
+    }
+    function applySel(){
+      bars.forEach(function(b){
+        var on=g3.sel===null||b.userData.i===g3.sel;
+        b.material.transparent=!on; b.material.opacity=on?1:0.1; b.material.depthWrite=on;
+      });
+      var el=$('sel3');
+      if(g3.sel===null){el.innerHTML='Tryk på en søjle eller et hold for at fremhæve det.';}
+      else{
+        var t=TEAMS[g3.sel], ci=CELLS.cells[t.s]||{}, ks=Object.keys(ci).map(Number), lo=1e9, hi=0;
+        ks.forEach(function(k){lo=Math.min(lo,ci[k][0]);hi=Math.max(hi,ci[k][1]);});
+        el.innerHTML='<b>'+t.n+'</b> kan ende som nr. '+Math.min.apply(null,ks)+' til '+Math.max.apply(null,ks)+' med '+lo+' til '+hi+' point i alt.';
+      }
+      var cb=$('chips3').querySelectorAll('button');
+      cb.forEach(function(b,ix){b.setAttribute('aria-pressed',String(ix===0?g3.sel===null:g3.sel===ix-1));});
+    }
+    function select(i){g3.sel=(g3.sel===i)?null:i; applySel();}
+    // hold-chips
+    var chips=$('chips3'); chips.innerHTML='';
+    var all=document.createElement('button'); all.type='button'; all.textContent='Alle'; all.addEventListener('click',function(){g3.sel=null;applySel();}); chips.appendChild(all);
+    TEAMS.forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=t.s;b.title=t.n;b.addEventListener('click',function(){select(i);});chips.appendChild(b);});
+
+    // visning
+    function home(){
+      var a=stage.clientWidth/Math.max(1,stage.clientHeight), d=a<0.9?56:(a<1.3?43:36);
+      camera.position.set(d*0.22,d*0.6,d*0.82); controls.target.set(0,3.4,0); controls.update();
+    }
+    function resize(){
+      var w=stage.clientWidth, h=stage.clientHeight; if(!w||!h)return;
+      renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=(w/h)<0.9?52:40; camera.updateProjectionMatrix();
+    }
+    $('g-reset').addEventListener('click',function(){home();});
+    if(window.ResizeObserver)new ResizeObserver(function(){resize();}).observe(stage);
+    window.addEventListener('resize',resize);
+
+    // hover og klik
+    var ray=new T.Raycaster(), mouse=new T.Vector2(), hov=null, down=null;
+    function pick(e){
+      var r=renderer.domElement.getBoundingClientRect();
+      mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+      ray.setFromCamera(mouse,camera);
+      var hit=ray.intersectObjects(bars.filter(function(b){return g3.sel===null||b.userData.i===g3.sel;}),false)[0];
+      return hit?hit.object:null;
+    }
+    function showTip(b,e){
+      if(!b){tip.classList.remove('on');return;}
+      var u=b.userData, t=TEAMS[u.i], r=stage.getBoundingClientRect();
+      tip.innerHTML=t.n+'<br>nr. '+u.k+': '+(u.lo===u.hi?u.lo:u.lo+'–'+u.hi)+' point';
+      var x=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-8), y=Math.max(e.clientY-r.top-tip.offsetHeight-12,6);
+      tip.style.left=Math.max(6,x)+'px'; tip.style.top=y+'px'; tip.classList.add('on');
+    }
+    function setHover(b){
+      if(hov===b)return;
+      if(hov)hov.material.emissive.setRGB(0,0,0);
+      hov=b; if(hov)hov.material.emissive.setRGB(0.22,0.22,0.22);
+    }
+    renderer.domElement.addEventListener('pointermove',function(e){
+      if(e.pointerType!=='mouse'||e.buttons)return;
+      var b=pick(e); setHover(b); showTip(b,e);
+    });
+    renderer.domElement.addEventListener('pointerleave',function(){setHover(null);tip.classList.remove('on');});
+    renderer.domElement.addEventListener('pointerdown',function(e){down={x:e.clientX,y:e.clientY,t:performance.now()};tip.classList.remove('on');});
+    renderer.domElement.addEventListener('pointerup',function(e){
+      if(!down)return;
+      var moved=Math.hypot(e.clientX-down.x,e.clientY-down.y), dt=performance.now()-down.t; down=null;
+      if(moved>6||dt>600)return;
+      var b=pick(e);
+      if(b){ if(g3.sel!==b.userData.i)select(b.userData.i); setHover(b); showTip(b,e); }
+      else { g3.sel=null; applySel(); tip.classList.remove('on'); }
+    });
+
+    // løkke
+    var raf=0;
+    function step(){
+      var now=performance.now();
+      if(animating){
+        var open=false;
+        bars.forEach(function(b){
+          var u=b.userData; if(u.done)return;
+          var p=Math.min(1,Math.max(0,(now-t0-u.delay)/700)), e=1-Math.pow(1-p,3), sy=Math.max(0.001,u.h*e);
+          b.scale.y=sy; b.position.y=u.base+sy/2; if(p>=1)u.done=true; else open=true;
+        });
+        animating=open;
+      }
+      controls.update(); renderer.render(scene,camera);
+    }
+    function frame(){raf=0; if(!g3.visible||document.hidden)return; step(); raf=requestAnimationFrame(frame);}
+    g3.start=function(){if(!raf)raf=requestAnimationFrame(frame);};
+    g3.resize=resize;
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&g3.visible)g3.start();});
+    g3.rebuild=function(){build(false);};
+
+    $('stagemsg').style.display='none';
+    resize(); home(); build(!reduce); g3.ready=true; g3.loading=false; g3.start();
+  }
+
+  if(location.hash==='#3d')setView('3d',true);
+  render();
+  /* fjern intro-klassen når entréen er færdig, så skyderen får bølge-overgange */
+  setTimeout(function(){$('matrix').classList.remove('intro')},1600);
+})();
+</script>
+</body>
+</html>
