@@ -270,6 +270,36 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
 .opp .hv-cyc i{font-style:normal}
 .opp .hv-cyc.hv-bump{animation:hv-pop .3s cubic-bezier(.2,.9,.3,1.4)}
 /* === HVIS: slut === */
+/* === KRIT: start === */
+.kr{margin-bottom:16px}
+.kr-head h2{margin:0 0 4px;font-size:15px;font-weight:normal;text-transform:uppercase;letter-spacing:.05em}
+.kr-head p{margin:0;font-size:13px;color:var(--muted);max-width:62ch}
+.kr-rounds{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}
+.kr-rb{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.kr-rb:hover{border-color:var(--on)}
+.kr-rb[aria-selected=true]{background:var(--on);border-color:var(--on);color:#fff}
+.kr-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.kr-m{width:100%;display:grid;grid-template-columns:26px 1fr 110px;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:transparent;border-radius:12px;padding:9px 12px;cursor:pointer;animation:kr-in .4s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i)*45ms);transition:border-color .2s,background .2s}
+.kr-m:hover{border-color:var(--on);background:color-mix(in srgb,var(--off) 45%,transparent)}
+.kr-n{font-size:20px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center}
+.kr-main{min-width:0;display:grid;gap:2px}
+.kr-t{font-size:15px;letter-spacing:.05em;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.kr-t small{font-size:11px;color:var(--muted);letter-spacing:.02em}
+.kr-d{font-size:12px;color:var(--muted)}
+.kr-d b{font-weight:normal;color:var(--ink)}
+.kr-tag{font-size:11px;letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:var(--gold-soft);color:var(--gold)}
+.kr-tag.six{background:var(--gold);color:#fff}
+.kr-bar{height:8px;border-radius:4px;background:var(--off);overflow:hidden}
+.kr-bar i{display:block;height:100%;border-radius:4px;background:var(--on);transform-origin:left;animation:kr-grow .7s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i)*45ms + 120ms)}
+.kr-empty{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;padding:6px 0}
+.kr-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--on);animation:kr-rot .8s linear infinite}
+.hv-m.kr-ping{animation:kr-ping 1.5s ease}
+@keyframes kr-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes kr-grow{from{transform:scaleX(0)}}
+@keyframes kr-rot{to{transform:rotate(360deg)}}
+@keyframes kr-ping{0%,60%{box-shadow:0 0 0 3px var(--gold);border-radius:10px}100%{box-shadow:0 0 0 3px transparent}}
+@media (max-width:560px){.kr-l{display:none}.kr-rb{padding:5px 11px}.kr-m{grid-template-columns:22px 1fr;gap:10px}.kr-bar{grid-column:2}}
+/* === KRIT: slut === */
 </style>
 </head>
 <body>
@@ -1230,6 +1260,98 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   hvLaesHash();
   hvByg();
   /* === HVIS: slut === */
+
+  /* === KRIT: start === */
+  /* Kritiske kampe: for hver åben kamp regnes de mulige placeringer ved hjemmesejr, uafgjort og udesejr
+     (med det aktuelle Hvad hvis-scenarie). Kampene rangeres efter, hvor mange holds Top 6-status der
+     afhænger af udfaldet, derefter hvor mange holds mulige placeringer der ændres, og til sidst hvor
+     langt placeringerne flytter sig i alt. Beregningen kører i små bidder, så siden ikke fryser. */
+  var KR={key:null,res:null,round:null,el:null};
+  var KR_RUNDE={};
+  hvRunder().forEach(function(r){r.ms.forEach(function(s){KR_RUNDE[s]=r.r;});});
+  function krNoegle(){return hvStreng();}
+  function krScore(m,R,pts){
+    var ch=0,b6=0,shift=0;
+    for(var i=0;i<TEAMS.length;i++){
+      var bs=R.map(function(r){return r[i][0];}), ws=R.map(function(r){return r[i][1];});
+      var db=Math.max.apply(null,bs)-Math.min.apply(null,bs), dw=Math.max.apply(null,ws)-Math.min.apply(null,ws);
+      if(db||dw)ch++;
+      shift+=db+dw;
+      var t=R.map(function(r){return (r[i][0]<=6?1:0)+(r[i][1]>=7?2:0);});
+      if(t[0]!==t[1]||t[1]!==t[2])b6++;
+    }
+    var open=function(i){return R[1][i][0]<=6&&R[1][i][1]>=7;};
+    return {k:hvKey(m),r:KR_RUNDE[hvKey(m)],h:m[0],u:m[1],ch:ch,b6:b6,shift:shift,
+      six:open(m[0])&&open(m[1])&&Math.abs(pts[m[0]]-pts[m[1]])<=3};
+  }
+  function krBeregn(){
+    var key=krNoegle(); if(key===KR.key)return;
+    KR.key=key; KR.res=null; krTegn();
+    var a=hvAnvend(matchesFrom(PLAYED+1)), jobs=a.rest.slice(), out=[], j=0;
+    function step(){
+      if(KR.key!==key)return;  /* scenariet er skiftet: opgiv */
+      var t0=Date.now();
+      while(j<jobs.length&&Date.now()-t0<25){
+        var m=jobs[j], rest=a.rest.filter(function(x){return x!==m;});
+        var R=[[3,0],[1,1],[0,3]].map(function(o){var p=a.pts.slice();p[m[0]]+=o[0];p[m[1]]+=o[1];return solveRanges(p,rest);});
+        out.push(krScore(m,R,a.pts)); j++;
+      }
+      if(j<jobs.length){setTimeout(step,0);return;}
+      out.sort(function(x,y){return y.b6-x.b6||y.ch-x.ch||y.shift-x.shift||x.r-y.r;});
+      KR.res=out; krTegn();
+    }
+    setTimeout(step,30);
+  }
+  function krByg(){
+    var el=document.createElement('section');
+    el.className='panel kr'; el.id='kritiske'; el.setAttribute('aria-labelledby','kr-h');
+    el.innerHTML='<div class="kr-head"><h2 id="kr-h">Kritiske kampe</h2>'+
+      '<p>Hvilke kampe skal du se? Kampene er rangeret efter, hvor meget udfaldet flytter holdenes mulige placeringer, især omkring Top 6-grænsen. Tryk på en kamp for at prøve udfaldene i Hvad hvis.</p></div>'+
+      '<div class="kr-rounds" role="tablist" aria-label="Runde" id="kr-rounds"></div><ol class="kr-list" id="kr-list" aria-live="polite"></ol>';
+    HV.el.parentNode.insertBefore(el,HV.el);
+    KR.el=el;
+    el.addEventListener('click',function(e){
+      var rb=e.target.closest('.kr-rb');
+      if(rb){KR.round=rb.dataset.r==='alle'?'alle':+rb.dataset.r;krTegn();return;}
+      var it=e.target.closest('.kr-m');
+      if(it){
+        HV.round=+it.dataset.r; hvListe(); hvTegn();
+        var mm=HV.el.querySelector('.hv-m[data-k="'+it.dataset.k+'"]');
+        HV.el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+        if(mm){mm.classList.add('kr-ping');setTimeout(function(){mm.classList.remove('kr-ping');},1600);var b=mm.querySelector('.hv-o');if(b)b.focus({preventScroll:true});}
+      }
+    });
+  }
+  function krTegn(){
+    if(!KR.el)return;
+    var rs=hvRunder().filter(function(r){return r.ms.some(function(s){return !HV.locks[s];});});
+    if(KR.round!=='alle'&&(KR.round===null||!rs.some(function(r){return r.r===KR.round;})))KR.round=rs.length?rs[0].r:'alle';
+    $('kr-rounds').innerHTML=rs.map(function(r,ix){
+      return '<button class="kr-rb" type="button" role="tab" data-r="'+r.r+'" aria-selected="'+(KR.round===r.r)+'"><span class="kr-l">Runde </span>'+r.r+(ix===0?' <span class="kr-nx">(næste)</span>':'')+'</button>';
+    }).join('')+'<button class="kr-rb" type="button" role="tab" data-r="alle" aria-selected="'+(KR.round==='alle')+'">Top 8 i alt</button>';
+    var list=$('kr-list'), saet=function(h){if(list.dataset.h!==h){list.dataset.h=h;list.innerHTML=h;}};
+    if(!rs.length){saet('<li class="kr-empty">Alle kampe er låst eller spillet.</li>');return;}
+    if(!KR.res){saet('<li class="kr-empty"><span class="kr-spin" aria-hidden="true"></span>Regner kampene igennem …</li>');return;}
+    var vis=KR.round==='alle'?KR.res.slice(0,8):KR.res.filter(function(x){return x.r===KR.round;});
+    var top=KR.res.length?Math.max(1,KR.res[0].b6*12+KR.res[0].ch):1;
+    /* mærke: de tre mest afgørende kampe i alt (når de faktisk flytter noget) */
+    var afg={}; KR.res.slice(0,3).forEach(function(x){if(x.b6||x.ch>=3)afg[x.k]=1;});
+    saet(vis.map(function(x,ix){
+      var h=TEAMS[x.h], u=TEAMS[x.u], w=Math.round((x.b6*12+x.ch)/top*100);
+      var tags=(x.six&&x.ch?'<span class="kr-tag six" title="To hold tæt på hinanden, der begge kæmper om Top 6">6-pointskamp</span>':'')+
+        (afg[x.k]?'<span class="kr-tag">Afgørende</span>':'');
+      var txt=x.ch?'Udfaldet ændrer de mulige placeringer for <b>'+x.ch+' hold</b>'+(x.b6?', og <b>'+x.b6+'</b> holds Top 6-status afhænger af resultatet':'')+'.':'Udfaldet ændrer ikke nogen holds mulige placeringer.';
+      return '<li><button class="kr-m" type="button" data-k="'+x.k+'" data-r="'+x.r+'" style="--i:'+ix+'">'+
+        '<span class="kr-n">'+(ix+1)+'</span>'+
+        '<span class="kr-main"><span class="kr-t"><span title="'+h.n+' (hjemme)">'+h.s+'</span> – <span title="'+u.n+' (ude)">'+u.s+'</span>'+(KR.round==='alle'?' <small>runde '+x.r+'</small>':'')+tags+'</span>'+
+        '<span class="kr-d">'+txt+'</span></span>'+
+        '<span class="kr-bar" aria-hidden="true"><i style="width:'+w+'%"></i></span></button></li>';
+    }).join(''));
+  }
+  var krRender0=render;
+  render=function(){krRender0();krTegn();krBeregn();};
+  krByg();
+  /* === KRIT: slut === */
 
   if(location.hash==='#3d')setView('3d',true);
   render();
