@@ -50,8 +50,9 @@ def paths(pts, played, done):
 
     Returnerer {hold: streng}. Strengen har to base36-tegn pr. sekvens (bedste, dårligste
     placering, 1-12 = 1-c). Sekvenserne tælles i kampprogramorden: runde for runde, og
-    inden for runden i FIX-rækkefølgen; 0=sejr, 1=uafgjort, 2=tab, første kamp er det
-    mindst betydende ciffer. Reglerne er præcis som i run(): 3/1/0 point, kun de faktiske
+    inden for runden i FIX-rækkefølgen; 0=holdets sejr, 1=uafgjort, 2=holdets tab (uanset
+    om holdet er hjemme eller ude). Første kamp er det mest betydende ciffer, som
+    itertools.product tæller. Reglerne er præcis som i run(): 3/1/0 point, kun de faktiske
     resterende kampe, og ved pointlighed tæller både det bedste og det dårligste udfald.
     """
     idx={a:i for i,a in enumerate(ORDER)}
@@ -84,12 +85,12 @@ def paths(pts, played, done):
             res=[]
             for m,v in ((mm,vm),(mx,vx)):
                 for key,o in zip(own,seq):
-                    hw,aw,d=v[key]
-                    m.AddAssumption(hw if o==0 else (d if o==1 else aw))
+                    hw,aw,d=v[key]; hjemme=key[1]==i
+                    m.AddAssumption(d if o==1 else (hw if (o==0)==hjemme else aw))
                 st=s.Solve(m); val=int(s.ObjectiveValue()) if st in (cp_model.OPTIMAL,cp_model.FEASIBLE) else None
                 m.ClearAssumptions()
                 if val is None: raise RuntimeError('ikke afgjort')
-                res.append(val+1 if m is mm else val)   # mindst = 1 + antal hold over, højst = antal hold på eller over
+                res.append(val+1)   # begge er placeringer: 1 + antal hold over / på eller over holdet
             tegn.append(B36[res[0]]+B36[res[1]])
         out[a]=''.join(tegn)
     return out
