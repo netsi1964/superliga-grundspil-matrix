@@ -300,6 +300,35 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
 @keyframes kr-ping{0%,60%{box-shadow:0 0 0 3px var(--gold);border-radius:10px}100%{box-shadow:0 0 0 3px transparent}}
 @media (max-width:560px){.kr-l{display:none}.kr-rb{padding:5px 11px}.kr-m{grid-template-columns:22px 1fr;gap:10px}.kr-bar{grid-column:2}}
 /* === KRIT: slut === */
+/* === MITHOLD: start === */
+.mh{border-left:4px solid var(--gold)}
+.mh-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.mh-top h2{margin:0;font-size:20px;font-weight:normal;display:flex;align-items:center;gap:9px;text-wrap:balance}
+.mh-sub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.mh-tools{display:flex;gap:6px;flex:none}
+.mh-dot{width:18px;height:18px;border-radius:50%;flex:none;display:inline-block}
+.mh-txt{font-size:16px;line-height:1.45;margin:12px 0 0;max-width:62ch;animation:mh-in .45s ease}
+.mh-txt b{font-weight:normal;color:var(--ink)}
+.mh-txt .mh-x{color:var(--gold);white-space:nowrap}
+.mh-txt .kr-spin{display:inline-block;vertical-align:-2px;margin-right:8px}
+.mh-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.mh-stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;animation:mh-in .45s ease backwards}
+.mh-stat:nth-child(2){animation-delay:60ms}.mh-stat:nth-child(3){animation-delay:120ms}.mh-stat:nth-child(4){animation-delay:180ms}
+.mh-stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+.mh-stat b{font-weight:normal;font-size:22px;font-variant-numeric:tabular-nums}
+.mh-stat span{display:block;font-size:12px;color:var(--muted)}
+.mh-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;animation:mh-in .35s ease}
+.mh-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px 5px 6px;font-size:13px;letter-spacing:.05em;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
+.mh-chip:hover{border-color:var(--gold)}
+.mh-chip:active{transform:scale(.95)}
+.mh-chip[aria-pressed=true]{background:var(--gold-soft);border-color:var(--gold)}
+.mh-chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.row.mh-me .line{background:color-mix(in srgb,var(--gold-soft) 70%,transparent);box-shadow:inset 3px 0 0 var(--gold)}
+.row.mh-me .nm{color:var(--gold)}
+@keyframes mh-in{from{opacity:0;transform:translateY(6px)}}
+@media (max-width:720px){.mh-stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.mh-txt{font-size:15px}.mh-top h2{font-size:18px}}
+/* === MITHOLD: slut === */
 </style>
 </head>
 <body>
@@ -440,9 +469,10 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   }
   /* Præcis beregning: bedste og dårligste mulige placering ud fra de faktiske resterende kampe.
      Ved pointlighed regnes både bedste og værste udfald, fordi indbyrdes opgør og mål afgør. */
-  function solveRanges(pts, matches){
+  function solveRanges(pts, matches, only){
     var N=pts.length, res=[];
-    for(var i=0;i<N;i++) res.push([bestPos(i),worstPos(i)]);
+    /* only (valgfri): regn kun dette hold; de andre pladser bliver null */
+    for(var i=0;i<N;i++) res.push(only==null||only===i?[bestPos(i),worstPos(i)]:null);
     return res;
     function anyCombo(arr,k,test){
       var found=false, idx=[];
@@ -1354,6 +1384,128 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   render=function(){krRender0();krTegn();krBeregn();};
   krByg();
   /* === KRIT: slut === */
+
+  /* === MITHOLD: start === */
+  /* "Mit hold": klubben gemmes i localStorage og står øverst med de point, der skal til.
+     Holdets egne åbne kampe gennemgås udfald for udfald (højst 3^6 = 729), og for hvert udfald regnes
+     bedste og dårligste placering med solveRanges(..., only). Det giver:
+       mulig  = færrest point, holdet kan nå Top 6 med (med hjælp fra andre resultater)
+       sikker = færrest point, der giver Top 6 uanset alle andre resultater og indbyrdes opgør
+     Regnes med det aktuelle Hvad hvis-scenarie, i bidder, så siden ikke fryser. */
+  var MH={s:null,key:null,res:null,el:null,pick:false};
+  var MH_LS='superliga-mit-hold';
+  try{MH.s=localStorage.getItem(MH_LS);}catch(e){}
+  if(MH.s&&idxOf(MH.s)<0)MH.s=null;
+  function mhGem(s){MH.s=s;try{if(s)localStorage.setItem(MH_LS,s);else localStorage.removeItem(MH_LS);}catch(e){}}
+  function mhBeregn(){
+    if(!MH.s){MH.key=null;MH.res=null;return;}
+    var key=MH.s+'|'+hvStreng(); if(key===MH.key)return;
+    MH.key=key; MH.res=null;
+    var i=idxOf(MH.s), a=hvAnvend(matchesFrom(PLAYED+1));
+    var mine=a.rest.filter(function(m){return m[0]===i||m[1]===i;}), other=a.rest.filter(function(m){return m[0]!==i&&m[1]!==i;});
+    var base=solveRanges(a.pts,a.rest,i)[i], n=mine.length;
+    var out={i:i,n:n,p:a.pts[i],best:base[0],worst:base[1],mulig:null,sikker:null,max:a.pts[i]+3*n};
+    if(base[1]<=6){out.sikker=0;out.mulig=0;MH.res=out;mhTegn();return;}
+    if(base[0]>=7){MH.res=out;mhTegn();return;}
+    var combos=[];
+    for(var c=0;c<Math.pow(3,n);c++){
+      var x=c, pts=a.pts.slice(), tot=0;
+      for(var j=0;j<n;j++){
+        var o=x%3, m=mine[j], opp=m[0]===i?m[1]:m[0]; x=(x-o)/3;
+        if(o===0){pts[i]+=3;tot+=3;} else if(o===1){pts[i]++;pts[opp]++;tot++;} else pts[opp]+=3;
+      }
+      combos.push({tot:tot,pts:pts});
+    }
+    var memo={};
+    function eval1(cb){var k=cb.pts.join(',');if(!memo[k])memo[k]=solveRanges(cb.pts,other,i)[i];return memo[k];}
+    var asc=combos.slice().sort(function(x,y){return x.tot-y.tot;}), desc=combos.slice().sort(function(x,y){return y.tot-x.tot;});
+    var fase=0, j=0;
+    function step(){
+      if(MH.key!==key)return;
+      var t0=Date.now();
+      while(Date.now()-t0<25){
+        if(fase===0){
+          if(j>=asc.length){fase=1;j=0;continue;}
+          if(eval1(asc[j])[0]<=6){out.mulig=asc[j].tot;fase=1;j=0;continue;}
+          j++;
+        }else{
+          if(j>=desc.length){out.sikker=0;break;}
+          var cb=desc[j];
+          if(eval1(cb)[1]>=7){out.sikker=cb.tot===3*n?-1:cb.tot+1;break;}
+          j++;
+        }
+      }
+      if(out.sikker===null){setTimeout(step,0);return;}
+      MH.res=out; mhTegn();
+    }
+    setTimeout(step,20);
+  }
+  function mhSejre(x,n){
+    if(x<=0)return '';
+    var w=Math.min(Math.floor(x/3),n), d=x-3*w;
+    if(w+d>n){w=Math.ceil(x/3);d=0;}
+    var p=[];
+    if(w)p.push(w+(w===1?' sejr':' sejre'));
+    if(d)p.push(d+' uafgjort'+(d===1?'':'e'));
+    return p.length?' (fx '+p.join(' og ')+')':'';
+  }
+  function mhByg(){
+    var el=document.createElement('section');
+    el.className='panel mh'; el.id='mit-hold'; el.setAttribute('aria-labelledby','mh-h');
+    var vm=$('view-matrix'); vm.insertBefore(el,vm.firstChild);
+    MH.el=el;
+    el.addEventListener('click',function(e){
+      var c=e.target.closest('.mh-chip');
+      if(c){mhGem(c.dataset.s);MH.pick=false;render();return;}
+      if(e.target.closest('#mh-skift')){MH.pick=!MH.pick;mhTegn();return;}
+      if(e.target.closest('#mh-fjern')){mhGem(null);MH.pick=false;render();return;}
+    });
+  }
+  function mhChips(){
+    return '<div class="mh-chips" role="group" aria-label="Vælg klub">'+TEAMS.map(function(t){
+      return '<button class="mh-chip" type="button" data-s="'+t.s+'" aria-pressed="'+(MH.s===t.s)+'" title="'+t.n+'"><i style="background:'+t.c[0]+';box-shadow:inset 0 0 0 3px '+t.c[1]+'"></i>'+t.s+'</button>';
+    }).join('')+'</div>';
+  }
+  function mhTegn(){
+    if(!MH.el)return;
+    TEAMS.forEach(function(t,i){rowsEl.children[i].classList.toggle('mh-me',t.s===MH.s);});
+    var h;
+    if(!MH.s){
+      h='<div class="mh-top"><div><h2 id="mh-h">Mit hold</h2><p class="mh-sub">Vælg din klub, så står den her med de point, der skal til. Valget gemmes i denne browser.</p></div></div>'+mhChips();
+    }else{
+      var t=TEAMS[idxOf(MH.s)], r=MH.res, sc=hvAktiv()?' i scenariet':'';
+      var head='<div class="mh-top"><div><h2 id="mh-h"><span class="mh-dot" style="background:'+t.c[0]+';box-shadow:inset 0 0 0 3px '+t.c[1]+'"></span>'+t.n+'</h2>'+
+        '<p class="mh-sub">Mit hold'+(hvAktiv()?' · regnet med dit Hvad hvis-scenarie':'')+'</p></div>'+
+        '<div class="mh-tools"><button class="btn" type="button" id="mh-skift" aria-expanded="'+MH.pick+'">Skift hold</button><button class="btn" type="button" id="mh-fjern" aria-label="Fjern mit hold">×</button></div></div>';
+      var body;
+      if(!r){
+        body='<p class="mh-txt"><span class="kr-spin" aria-hidden="true"></span>Regner '+t.s+'s muligheder igennem …</p>';
+      }else{
+        var txt, kampe=r.n===1?'den sidste kamp':'de sidste '+r.n+' kampe';
+        if(r.worst<=6) txt='<b>'+t.s+'</b> er sikker på Top 6'+sc+' og spiller Mesterskabsspil. Holdet kan ende som nr. '+r.best+(r.best!==r.worst?'–'+r.worst:'')+'.';
+        else if(r.best>=7) txt='<b>'+t.s+'</b> kan ikke længere nå Top 6'+sc+' og spiller Kvalifikationsspil. Holdet kan ende som nr. '+r.best+(r.best!==r.worst?'–'+r.worst:'')+'.';
+        else{
+          txt=r.sikker>0?'<b>'+t.s+'</b> skal have <b class="mh-x">'+r.sikker+' point</b> i '+kampe+mhSejre(r.sikker,r.n)+' for at være sikker på Top 6'+sc+'.':
+            '<b>'+t.s+'</b> kan ikke selv sikre sig Top 6'+sc+': selv med '+r.n+' sejre afhænger det af de andre resultater og indbyrdes opgør.';
+          txt+=r.mulig===1?' Uden flere point er Top 6 udelukket.':r.mulig>0?' Med færre end <b>'+r.mulig+' point</b> er Top 6 udelukket.':' Selv uden flere point kan '+t.s+' stadig nå Top 6, hvis de andre resultater falder rigtigt.';
+        }
+        var st=function(l,v,s){return '<div class="mh-stat"><small>'+l+'</small><b>'+v+'</b><span>'+s+'</span></div>';};
+        var open=r.best<=6&&r.worst>=7;
+        body='<p class="mh-txt">'+txt+'</p><div class="mh-stats">'+
+          st('Point nu',r.p,sc?'i scenariet':'efter '+(TOTAL-r.n)+' kampe')+
+          st('Kampe tilbage',r.n,'højst '+r.max+' point')+
+          st('Sikker Top 6',open?(r.sikker>0?r.p+r.sikker:'—'):(r.worst<=6?'✓':'—'),open?(r.sikker>0?'+'+r.sikker+' point':'kan ikke sikres alene'):(r.worst<=6?'allerede sikret':'ikke mulig'))+
+          st('Top 6 mulig',open?r.p+r.mulig:(r.worst<=6?'✓':'—'),open?(r.mulig>0?'kræver mindst +'+r.mulig:'også uden flere point'):(r.worst<=6?'allerede sikret':'ikke længere'))+
+          '</div>';
+      }
+      h=head+body+(MH.pick?mhChips():'');
+    }
+    if(MH.el.dataset.h!==h){MH.el.dataset.h=h;MH.el.innerHTML=h;}
+  }
+  var mhRender0=render;
+  render=function(){mhRender0();mhBeregn();mhTegn();};
+  mhByg();
+  /* === MITHOLD: slut === */
 
   if(location.hash==='#3d')setView('3d',true);
   render();
