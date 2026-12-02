@@ -1912,7 +1912,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
           '<span class="vej-res '+CLS[o]+'">'+LET[o]+'</span>'+
           '<span class="vej-opp">'+TEAMS[mm.opp].s+'</span>'+
           '<span class="vej-sub">R'+mm.r+' · '+(mm.home?'H':'U')+'</span>'+
-          (lf?'<span class="vej-pt" data-pts="'+lf.p+'">'+base+'</span>':'')+
+          (lf?'<span class="vej-pt" data-pts="'+lf.p+'">'+(reduce?lf.p:base)+'</span>':'')+
           '</div>';
       });
       nodes.forEach(function(nd){
@@ -1965,7 +1965,11 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     /* --- animation: grene tegnes, knuder popper ind, point tæller op --- */
     function animate(nodes,i,base){
       var card=q('sheetcard'); if(!card)return;
-      if(reduce)return;
+      if(reduce){
+        /* ingen animation: vis slutresultatet med det samme */
+        card.querySelectorAll('.vej-node').forEach(function(el){el.classList.add('in')});
+        return;
+      }
       card.querySelectorAll('.vej-edges path').forEach(function(p,ix){
         var len=0; try{len=p.getTotalLength()}catch(e){}
         if(!len)return;
