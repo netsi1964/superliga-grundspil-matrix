@@ -2062,7 +2062,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
       var box=q('vej-detail'); if(!box)return;
       var s=seq.map(function(d){return LET[d]}).join(' ');
       var h='<p><b>'+s+'</b> giver <b>'+lf.p+' point</b>. '+
-        (lf.b===lf.w?'Placeringen er afgjort: <b>nr. '+lf.b+'</b>.':'Her kan det blive <b>nr. '+lf.b+'–'+lf.w+'</b>.')+'</p>';
+        (lf.b===lf.w?'Placeringen er afgjort: <b>nr. '+lf.b+'</b>. Ingen af de resterende kampe kan ændre det.':'Her kan det blive <b>nr. '+lf.b+'–'+lf.w+'</b>.')+'</p>';
       if(lf.b!==lf.w){
         var chips=ex.conds.map(function(c){return '<span>'+condText(c)+'</span>'});
         chips=chips.concat(ex.teams.map(function(j){return '<span>'+TEAMS[j].s+' må ikke vinde alle sine kampe</span>'}));
