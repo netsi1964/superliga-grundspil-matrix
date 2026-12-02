@@ -887,17 +887,18 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   var tp={el:null,cur:null,timer:0,hide:0,id:'tp-boble'};
   function tpKilde(start){
     for(var n=start;n&&n.nodeType===1&&n!==document.body;n=n.parentNode){
-      if(n.hasAttribute('data-tip'))return n.getAttribute('data-tip')?n:null;
+      /* en ny title (sat ved gentegning) vinder over en gammel data-tip */
       if(n.hasAttribute('title')&&n.getAttribute('title')){
         var t=n.getAttribute('title');
         /* behold et tilgængeligt navn til knapper uden synlig tekst */
         if(!n.getAttribute('aria-label')&&!n.textContent.trim())n.setAttribute('aria-label',t);
         n.setAttribute('data-tip',t); n.removeAttribute('title'); return n;
       }
+      if(n.hasAttribute('data-tip'))return n.getAttribute('data-tip')?n:null;
       for(var r=0;r<TIP_REGLER.length;r++){
         if(n.matches&&n.matches(TIP_REGLER[r][0])){
           var v=TIP_REGLER[r][1]; v=typeof v==='function'?v(n):v;
-          if(v){n.setAttribute('data-tip',v);return n;}
+          if(v){n.setAttribute('data-tip-r',v);return n;}  /* regnes frisk hver gang */
         }
       }
       if(n.tagName==='svg'||n.id==='stage')return null;
@@ -906,7 +907,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   }
   function tpVis(n){
     if(!tp.el){tp.el=document.createElement('div');tp.el.className='tp';tp.el.id=tp.id;tp.el.setAttribute('role','tooltip');document.body.appendChild(tp.el);}
-    var txt=n.getAttribute('data-tip'); if(!txt)return;
+    var txt=n.getAttribute('data-tip')||n.getAttribute('data-tip-r'); if(!txt)return;
     tp.cur=n; tp.el.textContent=txt; tp.el.classList.remove('on');
     n.setAttribute('aria-describedby',tp.id);
     document.body.classList.add('tp-vis');
