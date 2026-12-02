@@ -875,7 +875,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     ['.legend span:nth-child(5)','Lys: holdet kan ikke længere ende på denne plads.'],
     ['.range','Holdets mulige placeringer, 1 til 12. Den stiplede streg er grænsen mellem Top 6 og Bund 6.'],
     ['.opp span','Resterende kamp. H = hjemme, U = ude.'],
-    ['.stat',function(el){var s=el.querySelector('small');return s?s.textContent+': '+el.textContent.replace(s.textContent,'').replace(/\s+/g,' ').trim():'';}],
+    ['.stat',function(el){var s=el.querySelector('small'),v=el.querySelector('b'),u=el.querySelector('span');return s&&v?s.textContent+': '+v.textContent+(u&&u.textContent?' ('+u.textContent+')':'')+'.':'';}],
     ['.chip.gold','Holdets halvdel er afgjort: det ved allerede, om det spiller i Top 6 eller Bund 6.'],
     ['.chip','Top 6 eller Bund 6 er stadig åbent for holdet.'],
     ['.sh-bar','Bjælken viser holdets laveste til højeste mulige slutpoint i scenariet. Stregen er pointene i dag.'],
