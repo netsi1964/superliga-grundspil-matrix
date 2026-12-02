@@ -1871,8 +1871,8 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     function tabsHtml(active){
       if(!ready())return '';
       return '<div class="vej-tabs" role="tablist" aria-label="Visning i feltet">'+
-        '<button type="button" role="tab" data-tab="point" aria-selected="'+(active==='point')+'">Point</button>'+
-        '<button type="button" role="tab" data-tab="vej" aria-selected="'+(active==='vej')+'">Vejen</button></div>';
+        '<button type="button" role="tab" data-tab="point" aria-selected="'+(active==='point')+'" data-tip="De andre holds mulige slutpoint, hvis dette hold ender på pladsen.">Point</button>'+
+        '<button type="button" role="tab" data-tab="vej" aria-selected="'+(active==='vej')+'" data-tip="Træ over holdets resterende kampe: hvert udfald er en gren, og bladene er slutpointene.">Vejen</button></div>';
     }
     function bindTabs(root){
       root.querySelectorAll('.vej-tabs [data-tab]').forEach(function(b){
@@ -1908,11 +1908,11 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
         var mm=own(i)[nd.d-1], o=nd.seq[nd.d-1], lf=nd.leaf;
         var cls='vej-node';
         if(lf){cls+=lf.ok?' ok reach':' out'; if(lf.ok&&lf.dep)cls+=' dep'}
-        nodeHtml+='<div class="'+cls+'" role="treeitem" tabindex="-1" id="vej-n'+nd.n+'" data-n="'+nd.n+'" data-seq="'+nd.seq.join(',')+'" data-d="'+nd.d+'" style="left:'+nd.x+'px;top:'+nd.top+'px" aria-label="'+ariaFor(nd,i,k)+'">'+
+        nodeHtml+='<div class="'+cls+'" role="treeitem" tabindex="-1" id="vej-n'+nd.n+'" data-n="'+nd.n+'" data-seq="'+nd.seq.join(',')+'" data-d="'+nd.d+'" style="left:'+nd.x+'px;top:'+nd.top+'px" aria-label="'+ariaFor(nd,i,k)+'" data-tip="'+ariaFor(nd,i,k)+'">'+
           '<span class="vej-res '+CLS[o]+'">'+LET[o]+'</span>'+
           '<span class="vej-opp">'+TEAMS[mm.opp].s+'</span>'+
           '<span class="vej-sub">R'+mm.r+' · '+(mm.home?'H':'U')+'</span>'+
-          (lf?'<span class="vej-pt" data-pts="'+lf.p+'">'+(reduce?lf.p:base)+'</span>':'')+
+          (lf?'<span class="vej-pt" data-pts="'+lf.p+'" data-tip="Slutpoint med disse resultater: '+lf.p+'. Placering '+lf.b+'–'+lf.w+'.">'+(reduce?lf.p:base)+'</span>':'')+
           '</div>';
       });
       nodes.forEach(function(nd){
@@ -1925,19 +1925,19 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
       var html=tabsHtml('vej')+
         '<div class="vej-head"><div><h3>Vejen til nr. '+k+' for '+TEAMS[i].n+'</h3>'+
         '<p>Holdets '+(tree.L.vis.length?'':'')+(n===1?'resterende kamp':'resterende kampe')+' i rundeorden. Hver gren er et udfald, og tallene er holdets slutpoint.</p></div>'+
-        '<button class="sh-x" type="button" id="vej-x" aria-label="Luk">×</button></div>'+
-        '<div class="vej-tools"><span class="vej-legend"><i class="s">S</i>sejr <i class="u">U</i>uafgjort <i class="t">T</i>tab</span>'+
-        (tree.L.rest.length?'<button class="vej-tgl" type="button" id="vej-all" aria-pressed="'+(showAll?'true':'false')+'">'+(showAll?'Vis kun grene med nr. '+k:'Vis alle grene ('+tree.L.rest.length+')')+'</button>':'')+
+        '<button class="sh-x" type="button" id="vej-x" aria-label="Luk" data-tip="Luk feltet og gå tilbage til matrixen. Escape virker også.">×</button></div>'+
+        '<div class="vej-tools"><span class="vej-legend"><i class="s" data-tip="S = sejr. Tre point til holdet.">S</i>sejr <i class="u" data-tip="U = uafgjort. Ét point til hvert hold.">U</i>uafgjort <i class="t" data-tip="T = tab. Nul point til holdet.">T</i>tab</span>'+
+        (tree.L.rest.length?'<button class="vej-tgl" type="button" id="vej-all" aria-pressed="'+(showAll?'true':'false')+'" data-tip="Vis også de grene, hvor holdet ikke kan ende på pladsen. De vises dæmpet.">'+(showAll?'Vis kun grene med nr. '+k:'Vis alle grene ('+tree.L.rest.length+')')+'</button>':'')+
         (tree.L.ok.length>limit?'<button class="vej-tgl" type="button" id="vej-more">Vis flere ('+(tree.L.ok.length-limit)+')</button>':'')+
         '</div>'+
-        '<p class="vej-drag">Træk vandret for at se alle kampe →</p>'+
+        '<p class="vej-drag" data-tip="Træet er bredere end skærmen. Træk vandret i træet for at følge kampene til højre.">Træk vandret for at se alle kampe →</p>'+
         '<div class="vej-scroll" role="tree" tabindex="0" aria-label="Vejen til nr. '+k+' for '+TEAMS[i].n+'">'+
           '<div class="vej-canvas" style="width:'+tree.width+'px;height:'+tree.height+'px">'+
           '<svg class="vej-edges" width="'+tree.width+'" height="'+tree.height+'" aria-hidden="true">'+edgeHtml+'</svg>'+nodeHtml+
           '</div></div>'+
         '<div class="vej-detail" id="vej-detail">'+
           '<span class="vej-no">Vælg en gren for at se, hvad der ellers skal til.</span></div>'+
-        '<details class="vej-alt"><summary>Læs træet som tekst</summary><ul id="vej-altlist"></ul></details>'+
+        '<details class="vej-alt" data-tip="Samme træ som ren tekst, fx til skærmlæser eller copy-paste."><summary>Læs træet som tekst</summary><ul id="vej-altlist"></ul></details>'+
         '<div class="vej-load" id="vej-load" hidden>Regner de andre kampe ud …</div>';
       card.innerHTML=html;
       var alts=tree.L.vis.map(function(lf){
