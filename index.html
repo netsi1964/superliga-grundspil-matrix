@@ -1329,8 +1329,8 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     var rs=hvRunder().filter(function(r){return r.ms.some(function(s){return !HV.locks[s];});});
     if(KR.round!=='alle'&&(KR.round===null||!rs.some(function(r){return r.r===KR.round;})))KR.round=rs.length?rs[0].r:'alle';
     $('kr-rounds').innerHTML=rs.map(function(r,ix){
-      return '<button class="kr-rb" type="button" role="tab" data-r="'+r.r+'" aria-selected="'+(KR.round===r.r)+'"><span class="kr-l">Runde </span>'+r.r+(ix===0?' <span class="kr-nx">(næste)</span>':'')+'</button>';
-    }).join('')+'<button class="kr-rb" type="button" role="tab" data-r="alle" aria-selected="'+(KR.round==='alle')+'">Top 8 i alt</button>';
+      return '<button class="kr-rb" type="button" role="tab" data-r="'+r.r+'" aria-selected="'+(KR.round===r.r)+'" data-tip="Vis kampene i runde '+r.r+', sorteret efter hvor meget de betyder."><span class="kr-l">Runde </span>'+r.r+(ix===0?' <span class="kr-nx">(næste)</span>':'')+'</button>';
+    }).join('')+'<button class="kr-rb" type="button" role="tab" data-r="alle" aria-selected="'+(KR.round==='alle')+'" data-tip="De 8 mest afgørende kampe i hele resten af grundspillet.">Top 8 i alt</button>';
     var list=$('kr-list'), saet=function(h){if(list.dataset.h!==h){list.dataset.h=h;list.innerHTML=h;}};
     if(!rs.length){saet('<li class="kr-empty">Alle kampe er låst eller spillet.</li>');return;}
     if(!KR.res){saet('<li class="kr-empty"><span class="kr-spin" aria-hidden="true"></span>Regner kampene igennem …</li>');return;}
@@ -1341,9 +1341,9 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     saet(vis.map(function(x,ix){
       var h=TEAMS[x.h], u=TEAMS[x.u], w=Math.round((x.b6*12+x.ch)/top*100);
       var tags=(x.six&&x.ch?'<span class="kr-tag six" title="To hold tæt på hinanden, der begge kæmper om Top 6">6-pointskamp</span>':'')+
-        (afg[x.k]?'<span class="kr-tag">Afgørende</span>':'');
+        (afg[x.k]?'<span class="kr-tag" data-tip="En af de tre kampe, hvis udfald flytter mest i hele resten af grundspillet.">Afgørende</span>':'');
       var txt=x.ch?'Udfaldet ændrer de mulige placeringer for <b>'+x.ch+' hold</b>'+(x.b6?', og <b>'+x.b6+'</b> holds Top 6-status afhænger af resultatet':'')+'.':'Udfaldet ændrer ikke nogen holds mulige placeringer.';
-      return '<li><button class="kr-m" type="button" data-k="'+x.k+'" data-r="'+x.r+'" style="--i:'+ix+'">'+
+      return '<li><button class="kr-m" type="button" data-k="'+x.k+'" data-r="'+x.r+'" style="--i:'+ix+'" data-tip="Tryk for at prøve hjemmesejr, uafgjort og udesejr i Hvad hvis. Bjælken viser, hvor meget kampen betyder i forhold til den mest afgørende.">'+
         '<span class="kr-n">'+(ix+1)+'</span>'+
         '<span class="kr-main"><span class="kr-t"><span title="'+h.n+' (hjemme)">'+h.s+'</span> – <span title="'+u.n+' (ude)">'+u.s+'</span>'+(KR.round==='alle'?' <small>runde '+x.r+'</small>':'')+tags+'</span>'+
         '<span class="kr-d">'+txt+'</span></span>'+
