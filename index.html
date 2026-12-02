@@ -259,6 +259,9 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hv-o[aria-pressed=true]{color:#1b1505}}
 .row.hv-flash .line{animation:hv-flash 1.1s ease}
 @keyframes hv-flash{from{background:color-mix(in srgb,var(--gold) 34%,transparent)}}
+.opp span.hv-lk{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
+.opp .hv-lbl{margin-left:6px}
+.chip.hv-chip{background:var(--gold-soft);color:var(--gold)}
 /* === HVIS: slut === */
 </style>
 </head>
@@ -1050,6 +1053,46 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   };
   /* CELLS er regnet uden scenarie, så tallene i felterne skjules, når der er låste kampe */
   ptsOn=function(){return !hvAktiv()&&hvPtsOn0();};
+  /* Holddetaljerne følger scenariet: point, kampantal, afstand til nr. 1/nr. 6 og resterende kampe */
+  var hvDrawer0=drawer, hvOpp0=oppHtml;
+  oppHtml=function(i){
+    if(!hvAktiv())return hvOpp0(i);
+    var all=matchesFrom(TOTAL-state.left+1).filter(function(m){return m[0]===i||m[1]===i;});
+    if(!all.length)return '';
+    var chip=function(m){
+      var h=m[0]===i, o=TEAMS[h?m[1]:m[0]], v=HV.locks[hvKey(m)];
+      if(!v)return '<span class="'+(h?'h':'')+'" title="'+o.n+(h?' (hjemme)':' (ude)')+'">'+o.s+' '+(h?'H':'U')+'</span>';
+      var r=v==='U'?'uafgjort':((v==='H')===h?'sejr':'nederlag');
+      return '<span class="hv-lk" title="Låst: '+r+' mod '+o.n+(h?' (hjemme)':' (ude)')+'">'+o.s+' '+(h?'H':'U')+' · '+r+'</span>';
+    };
+    var open=all.filter(function(m){return !HV.locks[hvKey(m)];}), lk=all.filter(function(m){return HV.locks[hvKey(m)];});
+    return '<div class="opp">'+(open.length?'Resterende kampe: '+open.map(chip).join(''):'Ingen åbne kampe')+
+      (lk.length?' <span class="hv-lbl">Låst i scenariet:</span>'+lk.map(chip).join(''):'')+
+      ' <em style="font-style:normal">H = hjemme, U = ude</em></div>';
+  };
+  drawer=function(i,c){
+    if(!hvAktiv())return hvDrawer0(i,c);
+    var res=calc(state.left), t=TEAMS[i], P=res.map(function(x){return x.p;});
+    var ord=P.map(function(p,j){return j;}).sort(function(a,b){return P[b]-P[a];});
+    var lead=ord[0], six=ord[5], rk=ord.indexOf(i);
+    var vsLead=P[i]-P[lead], vsSix=P[i]-P[six], st=status(c.best,c.worst);
+    var rangeTxt=c.best===c.worst?'Placeringen er afgjort i scenariet: nr. <b>'+c.best+'</b>.':
+      'Kan i scenariet ende som nr. <b>'+c.best+'</b> til nr. <b>'+c.worst+'</b> ('+(c.worst-c.best+1)+' mulige pladser).';
+    var leadTxt=rk===0?'Er i front':(signed(vsLead)+' til '+TEAMS[lead].s);
+    var sixTxt=rk===5?'Ligger lige på grænsen':(rk<5?signed(vsSix)+' over Top 6-grænsen':signed(vsSix)+' til Top 6-grænsen');
+    var ri='';for(var k=1;k<=12;k++)ri+='<i>'+k+'</i>';
+    return '<h3 class="dname">'+t.n+'</h3>'+
+      '<div class="chips"><span class="chip'+(st.gold?' gold':'')+'">'+st.t+'</span><span class="chip hv-chip">Scenarie</span></div>'+
+      oppHtml(i)+
+      '<div class="stats">'+
+        '<div class="stat"><small>Point i scenariet</small><b>'+P[i]+'</b><span>i dag '+t.p+', efter '+(TOTAL-c.rem)+' kampe</span></div>'+
+        '<div class="stat"><small>Maks. point</small><b>'+c.max+'</b><span>hvis alle '+c.rem+' åbne kampe vindes</span></div>'+
+        '<div class="stat"><small>Til nr. 1</small><b>'+(rk===0?'—':signed(vsLead))+'</b><span>'+leadTxt+'</span></div>'+
+        '<div class="stat"><small>Til nr. 6</small><b>'+(rk===5?'0':signed(vsSix))+'</b><span>'+sixTxt+'</span></div>'+
+      '</div>'+
+      '<div class="range" aria-hidden="true">'+ri+'<span class="cut"></span><span class="fill" style="left:'+((c.best-1)/12*100)+'%;width:'+((c.worst-c.best+1)/12*100)+'%"></span></div>'+
+      '<p class="dtext">'+rangeTxt+'</p>';
+  };
   render=function(){hvRender0();hvTegn();};
 
   function hvLaesHash(){
