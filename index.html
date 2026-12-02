@@ -1431,7 +1431,11 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
         }else{
           if(j>=desc.length){out.sikker=0;break;}
           var cb=desc[j];
-          if(eval1(cb)[1]>=7){out.sikker=cb.tot===3*n?-1:cb.tot+1;break;}
+          if(eval1(cb)[1]>=7){
+            /* mindste opnåelige total over den højeste usikre (fx kan 6 kampe ikke give 17 point) */
+            var over=combos.filter(function(x){return x.tot>cb.tot;}).map(function(x){return x.tot;});
+            out.sikker=over.length?Math.min.apply(null,over):-1;break;
+          }
           j++;
         }
       }
