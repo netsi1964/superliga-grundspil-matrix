@@ -1480,7 +1480,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
       var t=TEAMS[idxOf(MH.s)], r=MH.res, sc=hvAktiv()?' i scenariet':'';
       var head='<div class="mh-top"><div><h2 id="mh-h"><span class="mh-dot" style="background:'+t.c[0]+';box-shadow:inset 0 0 0 3px '+t.c[1]+'"></span>'+t.n+'</h2>'+
         '<p class="mh-sub">Mit hold'+(hvAktiv()?' · regnet med dit Hvad hvis-scenarie':'')+'</p></div>'+
-        '<div class="mh-tools"><button class="btn" type="button" id="mh-skift" aria-expanded="'+MH.pick+'">Skift hold</button><button class="btn" type="button" id="mh-fjern" aria-label="Fjern mit hold">×</button></div></div>';
+        '<div class="mh-tools"><button class="btn" type="button" id="mh-skift" aria-expanded="'+MH.pick+'" data-tip="Vælg en anden klub at følge.">Skift hold</button><button class="btn" type="button" id="mh-fjern" aria-label="Fjern mit hold" data-tip="Fjern dit valg af klub. Kortet går tilbage til at spørge, hvilket hold du følger.">×</button></div></div>';
       var body;
       if(!r){
         body='<p class="mh-txt"><span class="kr-spin" aria-hidden="true"></span>Regner '+t.s+'s muligheder igennem …</p>';
@@ -1489,11 +1489,12 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
         if(r.worst<=6) txt='<b>'+t.s+'</b> er sikker på Top 6'+sc+' og spiller Mesterskabsspil. Holdet kan ende som nr. '+r.best+(r.best!==r.worst?'–'+r.worst:'')+'.';
         else if(r.best>=7) txt='<b>'+t.s+'</b> kan ikke længere nå Top 6'+sc+' og spiller Kvalifikationsspil. Holdet kan ende som nr. '+r.best+(r.best!==r.worst?'–'+r.worst:'')+'.';
         else{
-          txt=r.sikker>0?'<b>'+t.s+'</b> skal have <b class="mh-x">'+r.sikker+' point</b> i '+kampe+mhSejre(r.sikker,r.n)+' for at være sikker på Top 6'+sc+'.':
+          txt=r.sikker>0?'<b>'+t.s+'</b> skal have <b class="mh-x" data-tip="Det mindste antal point, der kan opnås i de resterende kampe og stadig giver sikker Top 6.">'+r.sikker+' point</b> i '+kampe+mhSejre(r.sikker,r.n)+' for at være sikker på Top 6'+sc+'.':
             '<b>'+t.s+'</b> kan ikke selv sikre sig Top 6'+sc+': selv med '+r.n+' sejre afhænger det af de andre resultater og indbyrdes opgør.';
           txt+=r.mulig===1?' Uden flere point er Top 6 udelukket.':r.mulig>0?' Med færre end <b>'+r.mulig+' point</b> er Top 6 udelukket.':' Selv uden flere point kan '+t.s+' stadig nå Top 6, hvis de andre resultater falder rigtigt.';
         }
-        var st=function(l,v,s){return '<div class="mh-stat"><small>'+l+'</small><b>'+v+'</b><span>'+s+'</span></div>';};
+        var TIPS={'Point nu':'Holdets point lige nu'+(sc?', med dit scenarie regnet med':'')+'.','Kampe tilbage':'Åbne kampe i grundspillet. Højst = point, hvis holdet vinder dem alle.','Sikker Top 6':'Slutpoint, der giver Top 6 uanset alle andre resultater, også med det værste udfald af indbyrdes opgør.','Top 6 mulig':'Færrest slutpoint, holdet kan nå Top 6 med, hvis de andre resultater falder heldigt.'};
+        var st=function(l,v,s){return '<div class="mh-stat" data-tip="'+(TIPS[l]||'')+'"><small>'+l+'</small><b>'+v+'</b><span>'+s+'</span></div>';};
         var open=r.best<=6&&r.worst>=7;
         body='<p class="mh-txt">'+txt+'</p><div class="mh-stats">'+
           st('Point nu',r.p,sc?'i scenariet':'efter '+(TOTAL-r.n)+' kampe')+
