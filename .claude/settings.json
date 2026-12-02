@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/vagt.py\" --agent claude --event UserPromptSubmit" } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write|MultiEdit",
+        "hooks": [ { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/vagt.py\" --agent claude --ack-stdin" } ] },
+      { "matcher": "Read|Bash|Grep|Glob",
+        "hooks": [ { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/vagt.py\" --agent claude --event PostToolUse" } ] }
+    ]
+  }
+}

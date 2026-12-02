@@ -1,1 +1,6 @@
 .DS_Store
+side.html
+__pycache__/
+.agent-state/
+.worktrees/
+dialog.md
