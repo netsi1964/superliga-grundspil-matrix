@@ -259,9 +259,16 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hv-o[aria-pressed=true]{color:#1b1505}}
 .row.hv-flash .line{animation:hv-flash 1.1s ease}
 @keyframes hv-flash{from{background:color-mix(in srgb,var(--gold) 34%,transparent)}}
-.opp span.hv-lk{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
-.opp .hv-lbl{margin-left:6px}
 .chip.hv-chip{background:var(--gold-soft);color:var(--gold)}
+.opp .hv-cyc{font:inherit;font-size:12px;letter-spacing:.04em;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.opp .hv-cyc.h{border-color:var(--on)}
+.opp .hv-cyc:hover{border-color:var(--gold)}
+.opp .hv-cyc:active{transform:scale(.94)}
+.opp .hv-cyc.hv-v{background:var(--on);border-color:var(--on);color:#fff}
+.opp .hv-cyc.hv-u{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+.opp .hv-cyc.hv-t{background:var(--off);border-color:var(--muted);color:var(--muted)}
+.opp .hv-cyc i{font-style:normal}
+.opp .hv-cyc.hv-bump{animation:hv-pop .3s cubic-bezier(.2,.9,.3,1.4)}
 /* === HVIS: slut === */
 </style>
 </head>
@@ -1054,22 +1061,33 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   /* CELLS er regnet uden scenarie, så tallene i felterne skjules, når der er låste kampe */
   ptsOn=function(){return !hvAktiv()&&hvPtsOn0();};
   /* Holddetaljerne følger scenariet: point, kampantal, afstand til nr. 1/nr. 6 og resterende kampe */
-  var hvDrawer0=drawer, hvOpp0=oppHtml;
+  var hvDrawer0=drawer;
+  /* Holdets kampe i detaljerne er knapper med fire tilstande set fra holdet:
+     åben → sejr → uafgjort → nederlag → åben. Virker også uden scenarie (starter et). */
+  function hvHoldRes(m,i){var v=HV.locks[hvKey(m)];if(!v)return '';if(v==='U')return 'uafgjort';return (v==='H')===(m[0]===i)?'sejr':'nederlag';}
   oppHtml=function(i){
-    if(!hvAktiv())return hvOpp0(i);
     var all=matchesFrom(TOTAL-state.left+1).filter(function(m){return m[0]===i||m[1]===i;});
     if(!all.length)return '';
-    var chip=function(m){
-      var h=m[0]===i, o=TEAMS[h?m[1]:m[0]], v=HV.locks[hvKey(m)];
-      if(!v)return '<span class="'+(h?'h':'')+'" title="'+o.n+(h?' (hjemme)':' (ude)')+'">'+o.s+' '+(h?'H':'U')+'</span>';
-      var r=v==='U'?'uafgjort':((v==='H')===h?'sejr':'nederlag');
-      return '<span class="hv-lk" title="Låst: '+r+' mod '+o.n+(h?' (hjemme)':' (ude)')+'">'+o.s+' '+(h?'H':'U')+' · '+r+'</span>';
-    };
-    var open=all.filter(function(m){return !HV.locks[hvKey(m)];}), lk=all.filter(function(m){return HV.locks[hvKey(m)];});
-    return '<div class="opp">'+(open.length?'Resterende kampe: '+open.map(chip).join(''):'Ingen åbne kampe')+
-      (lk.length?' <span class="hv-lbl">Låst i scenariet:</span>'+lk.map(chip).join(''):'')+
-      ' <em style="font-style:normal">H = hjemme, U = ude</em></div>';
+    var nxt={'':'sejr',sejr:'uafgjort',uafgjort:'nederlag',nederlag:''};
+    return '<div class="opp">Kampe: '+all.map(function(m){
+      var h=m[0]===i, o=TEAMS[h?m[1]:m[0]], r=hvHoldRes(m,i), n=nxt[r];
+      var tip=(r?'Låst: '+r:'Åben')+' mod '+o.n+(h?' (hjemme)':' (ude)')+'. Tryk for at skifte til '+(n||'åben')+'.\nRækkefølge: sejr → uafgjort → nederlag → åben.';
+      return '<button type="button" class="hv-cyc'+(h?' h':'')+(r?' hv-'+(r==='sejr'?'v':r==='uafgjort'?'u':'t'):'')+'" data-k="'+hvKey(m)+'" data-i="'+i+'" data-tip="'+tip+'" aria-label="'+t_(o,h,r)+'">'+
+        o.s+' '+(h?'H':'U')+(r?'<i class="hv-r"> · '+r+'</i>':'')+'</button>';
+    }).join('')+' <em style="font-style:normal">H = hjemme, U = ude</em></div>';
+    function t_(o,h,r){return o.n+(h?' hjemme':' ude')+', '+(r||'åben')+'. Tryk for at skifte.';}
   };
+  rowsEl.addEventListener('click',function(e){
+    var b=e.target.closest('.hv-cyc'); if(!b)return;
+    var k=b.dataset.k, i=+b.dataset.i, x=k.split('-'), home=idxOf(x[0])===i, v=HV.locks[k]||'';
+    var r=v?(v==='U'?'uafgjort':((v==='H')===home?'sejr':'nederlag')):'';
+    var n={'':'sejr',sejr:'uafgjort',uafgjort:'nederlag',nederlag:''}[r];
+    if(!n)delete HV.locks[k];
+    else HV.locks[k]=n==='uafgjort'?'U':((n==='sejr')===home?'H':'T');
+    stop(); render(); hvToast();
+    var nb=rowsEl.querySelector('.row.open .hv-cyc[data-k="'+k+'"]');
+    if(nb){nb.focus({preventScroll:true});nb.classList.add('hv-bump');}
+  });
   drawer=function(i,c){
     if(!hvAktiv())return hvDrawer0(i,c);
     var res=calc(state.left), t=TEAMS[i], P=res.map(function(x){return x.p;});
@@ -1082,7 +1100,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     var sixTxt=rk===5?'Ligger lige på grænsen':(rk<5?signed(vsSix)+' over Top 6-grænsen':signed(vsSix)+' til Top 6-grænsen');
     var ri='';for(var k=1;k<=12;k++)ri+='<i>'+k+'</i>';
     return '<h3 class="dname">'+t.n+'</h3>'+
-      '<div class="chips"><span class="chip'+(st.gold?' gold':'')+'">'+st.t+'</span><span class="chip hv-chip">Scenarie</span></div>'+
+      '<div class="chips"><span class="chip'+(st.gold?' gold':'')+'">'+st.t+'</span><span class="chip hv-chip" data-tip="Tallene her er regnet med dit Hvad hvis-scenarie.">Scenarie</span></div>'+
       oppHtml(i)+
       '<div class="stats">'+
         '<div class="stat"><small>Point i scenariet</small><b>'+P[i]+'</b><span>i dag '+t.p+', efter '+(TOTAL-c.rem)+' kampe</span></div>'+
@@ -1117,7 +1135,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     el.className='panel hv'; el.id='hvis'; el.setAttribute('aria-labelledby','hv-h');
     el.innerHTML='<div class="hv-head"><div><h2 id="hv-h">Hvad hvis?</h2>'+
       '<p>Vælg resultatet af en kommende kamp, så regner matrixen om med det samme. Tryk på valget igen for at fjerne det. Scenariet gemmes i linket, så du kan dele det med Del-knappen.</p></div>'+
-      '<div class="hv-tools"><span class="hv-count" id="hv-count" aria-live="polite"></span><button class="btn" type="button" id="hv-reset">Nulstil</button></div></div>'+
+      '<div class="hv-tools"><span class="hv-count" id="hv-count" aria-live="polite" data-tip="Antal kampe, du har låst et resultat på i dit scenarie."></span><button class="btn" type="button" id="hv-reset" data-tip="Fjern alle låste resultater og vend tilbage til dagens stilling.">Nulstil</button></div></div>'+
       '<div class="hv-rounds" role="tablist" aria-label="Runde" id="hv-rounds"></div><div id="hv-list"></div><p class="hv-note" id="hv-note"></p>';
     var info=document.querySelector('#view-matrix .info');
     info.parentNode.insertBefore(el,info);
@@ -1157,7 +1175,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     /* rundeknapper med antal låste kampe */
     $('hv-rounds').innerHTML='<span class="hv-count" style="align-self:center">Runde</span>'+rs.map(function(r){
       var n=r.ms.filter(function(s){return HV.locks[s];}).length;
-      return '<button class="hv-rb" type="button" role="tab" data-r="'+r.r+'" aria-selected="'+(r.r===HV.round)+'" title="Runde '+r.r+'">'+r.r+(n?'<i aria-label="'+n+' låst">'+n+'</i>':'')+'</button>';
+      return '<button class="hv-rb" type="button" role="tab" data-r="'+r.r+'" aria-selected="'+(r.r===HV.round)+'" data-tip="Vis kampene i runde '+r.r+'.'+(n?' '+n+(n===1?' kamp':' kampe')+' er låst her.':'')+'">'+r.r+(n?'<i aria-label="'+n+' låst">'+n+'</i>':'')+'</button>';
     }).join('');
     $('hv-list').querySelectorAll('.hv-m').forEach(function(m){
       var v=HV.locks[m.dataset.k];
@@ -1178,7 +1196,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
       el.title=p!==t.p?'Point i scenariet (i dag '+t.p+')':'';
     });
     if(n){
-      var hn=$('hint'), tag='<span class="hv-tag">Scenarie: '+n+' '+(n===1?'kamp':'kampe')+' låst</span>';
+      var hn=$('hint'), tag='<span class="hv-tag" data-tip="Matrixen viser lige nu dit Hvad hvis-scenarie, ikke dagens stilling. Tryk Nulstil i Hvad hvis for at fjerne det.">Scenarie: '+n+' '+(n===1?'kamp':'kampe')+' låst</span>';
       if(state.pos===null&&state.left===MAXLEFT){
         var s6=res.filter(function(c){return c.worst<=6;}).length, sb=res.filter(function(c){return c.best>=7;}).length;
         hn.innerHTML=tag+'I scenariet har <em>'+s6+' hold</em> Top 6 i hus, og <em>'+sb+'</em> er sikret Bund 6.';
