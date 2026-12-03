@@ -8,6 +8,10 @@
 <meta property="og:title" content="Guide · Superliga Grundspil-matrix">
 <meta property="og:description" content="Sådan læser du matrixen, Hvad hvis-scenarierne, de kritiske kampe og vejen til en slutplacering.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* Guide til appen. Én fil uden biblioteker. Slideren bygges af SLIDES nedenfor, og
    skærmbillederne (guide/<navn>-lys.png og -moerk.png) skiftes efter temaet. Markørerne
@@ -243,6 +247,13 @@ h1,h2{margin:0;font-weight:normal;letter-spacing:-.02em;text-transform:uppercase
      p:'Modellen er med vilje enkel og står også på siden, så du kan se, hvad tallet bygger på:',
      liste:['Hvert holds styrke er point pr. kamp i stillingen i dag.','Hjemmeholdet får et fast løft, og udfaldet trækkes fra en logistisk fordeling (3/1/0).','Der indgår ingen mål, form, skader eller transfers, så tallene er et groft bud — ikke en betting-model.','Ved pointlighed fordeles rækkefølgen tilfældigt, fordi indbyrdes opgør og mål ikke kan forudsiges.','Simuleringen er deterministisk pr. dato og spillede runder, så tallene ikke hopper mellem to kørsler.'],
      note:'Tallene skjules, når stillingen ikke er dagens, og i et Hvad hvis-scenarie, fordi simuleringen er regnet på de faktiske resterende kampe uden scenarie.'},
+    {kicker:'Delekort',h:'Del stillingen som et <em>kort</em>',
+     p:'Kort-knappen tegner et færdigt billede (1200 × 630 px) af stillingen og Top 6-chancerne — eller af det felt, du har åbnet. Billedet kan hentes som PNG eller deles direkte som fil, og det er tegnet med sidens egne data, ikke et generisk skabelonbillede.',
+     billede:'kort',alt:'Delekort med Top 6-chancerne for alle 12 hold, hent- og del-knapper.',
+     pins:[['kort','Kortet: stillingen, chancerne og datoen'],['hent','Hent PNG: gem billedet'],['del','Del billede: send filen direkte, hvis browseren understøtter det']]},
+    {kicker:'Delekort',h:'Et link, der ser <em>rigtigt</em> ud',
+     p:'Siden har også et Open Graph-billede i samme design, så et delt link viser kortet med det samme på LinkedIn, Facebook og i beskeder. Billedet er 1200 × 630 px og genereres med <code>node guide/og.js</code> fra de samme data som siden.',
+     billede:'og',alt:'Open Graph-billede med Top 6-chancerne.',pins:[]},
     {kicker:'Tooltips',h:'Hjælp, når du <em>holder over</em>',
      p:'Hold musen over et felt, et tal eller en knap — eller flyt fokus med tastaturet — og en kort forklaring dukker op. På mobil vises den ved et langt tryk. Teksten siger, hvad elementet viser, og hvordan du læser det.',
      billede:'tooltip',alt:'Matrix med en tooltip-boble over et felt.',
@@ -250,7 +261,7 @@ h1,h2{margin:0;font-weight:normal;letter-spacing:-.02em;text-transform:uppercase
     {kicker:'Data og opdatering',h:'Tallene er <em>beregnet</em>, ikke gættet',
      p:'Hver nat henter et lille script stillingen og de spillede kampe fra superstats.dk, validerer dem og beregner de mulige slutpoint med OR-Tools. Hvis noget ikke stemmer, røres siden ikke, og der vises et mærke, når tallene er ved at blive regnet igen.',
      liste:['Point, kampe og udsatte kampe kommer fra den faktiske stilling.','Hver kamp giver 3 point til vinderen eller 1 til hver ved uafgjort.','Ved pointlighed afgør indbyrdes opgør og mål — derfor tæller både det bedste og det dårligste udfald.','Udsatte kampe tælles ikke med, før de er spillet.'],
-     note:'Siden er én fil uden biblioteker: data og de forudberegnede tal ligger som tre linjer i scriptet, og opdateringsscriptet erstatter dem.'},
+     note:'Siden er én fil uden biblioteker: data og de forudberegnede tal ligger som fire linjer i scriptet (DATA, CELLS, PATHS og SIM), og opdateringsscriptet erstatter dem alle.'},
     {kicker:'Mobil',h:'Samme tal, <em>lille skærm</em>',
      p:'Siden er bygget til at virke fra 360 px: matrixen kan scrolles vandret med tydelig retning og kant-fade, og træet er en vandret scroller med snap-punkter. Lys og mørk tilstand følger systemet og kan skiftes med knappen.',
      billede:'mobil',alt:'Appen i mobilbredde med matrix og Mit hold.',

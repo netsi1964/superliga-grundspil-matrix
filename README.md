@@ -44,6 +44,25 @@ betting-model. Ved pointlighed fordeles rækkefølgen tilfældigt, fordi indbyrd
 kan forudsiges. Simuleringen er deterministisk pr. `sig` (fast seed), så tallene ikke hopper mellem
 to kørsler med samme data.
 
+## Delekort og Open Graph
+
+**Kort**-knappen i topbaren tegner et færdigt 1200 × 630-billede på et canvas: stillingen,
+Top 6-chancerne (eller det valgte felt, hvis et felt er åbent) og datoen. Billedet kan hentes
+som `superliga-top6.png` eller deles som fil, hvis browseren understøtter `navigator.share` med
+filer. Det er tegnet med sidens egne data — `SIM` når sandsynlighederne er gyldige, ellers
+`CELLS`/`PATHS`-intervallerne.
+
+`og.png` er det samme kort i 1200 × 630 og bruges i `og:image` på både `index.html` og `guide.html`,
+så et delt link ser rigtigt ud. Det genereres med:
+
+```
+npm i --no-save playwright
+node guide/og.js     # skriver og.png og guide/og-lys.png / guide/og-moerk.png
+```
+
+Kør scriptet igen, når data er opdateret; det kræver kun Playwright og bruger samme `window.KORT`
+som siden.
+
 ## Guide
 
 `guide.html` er en guidet gennemgang af appen i samme design, lys som standard og mørk med knappen.

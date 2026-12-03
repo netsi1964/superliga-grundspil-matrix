@@ -27,6 +27,7 @@ const SKUD=[
       await p.evaluate(()=>{const b=document.querySelector('#sheetcard .vej-scroll'),e=document.querySelector('.vej-node[aria-selected="true"]');
         if(b&&e){b.scrollLeft=Math.max(0,e.offsetLeft+e.offsetWidth-b.clientWidth+28);b.scrollTop=Math.max(0,e.offsetTop-b.clientHeight/2);}});
       await vent(400);for(let n=0;n<40;n++){const t=await p.textContent('#vej-detail');if(/Mulig, hvis/.test(t)&&!/Regner/.test(t))break;await vent(200);}await vent(400);},mål:'#sheetcard',pins:{valgt:'.vej-node[aria-selected="true"]',betingelse:'#vej-detail .vej-cond span'}},
+  {navn:'kort',w:1000,før:async p=>{await vent(600);await p.click('#kort');await p.waitForSelector('#kt.open',{timeout:5000});await vent(900);},mål:'.kt-card',pins:{kort:'#kt-canvas',hent:'#kt-ned',del:'#kt-del'}},
   {navn:'mobil',w:390,h:844,før:async p=>{await p.evaluate(()=>localStorage.setItem('superliga-mit-hold','BIF'));await p.reload();await p.waitForSelector('#mit-hold .mh-stats');await vent(1800);},mål:null,pins:{}}
 ];
 

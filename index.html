@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- === KORT: start === -->
+<meta property="og:title" content="Superliga Grundspil-matrix · Top 6-chancer">
+<meta property="og:description" content="Hvor kan hvert hold stadig ende i 3F Superligaens grundspil? Matrix, vejen til en slutplacering og sandsynligheder fra 10.000 simulerede sæsoner.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Delekort med Top 6-chancerne for alle 12 hold i 3F Superligaen.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="og.png">
+<!-- === KORT: slut === -->
 <title>Superliga Grundspil-matrix</title>
 <style>
 /* Layout: smal redaktionel kolonne, heatmap-matrix 12 pladser x 12 hold, detaljer foldes ud under hver række */
@@ -432,6 +443,24 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .sp-note{font-size:12px!important;color:var(--muted);margin:6px 2px 0!important;max-width:70ch}
 @media (max-width:560px){.has-sim .cell{height:46px}.has-sim.has-pts .cell{height:54px}.has-sim .cell .p{font-size:10px}}
 /* === SIMD: slut === */
+/* === KORT: start === */
+/* Delekort: ét canvas (1200x630) med stillingen, Top 6-chancerne og et valgt hold.
+   Kortet kan hentes som PNG og deles som fil, og det samme tegnes til og med kan bruges
+   som Open Graph-billede (guide/og.js). Farverne er sidens egne, også i mørk tilstand. */
+.kt{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(10,18,13,.55);opacity:0;pointer-events:none;transition:opacity .25s}
+.kt.open{opacity:1;pointer-events:auto}
+.kt-card{width:100%;max-width:900px;max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);padding:16px;display:grid;gap:12px;transform:translateY(16px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
+.kt.open .kt-card{transform:none}
+.kt-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kt-head h2{margin:0;font-size:18px;font-weight:normal;text-transform:uppercase;letter-spacing:.04em}
+.kt-x{border:1px solid var(--line);background:transparent;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px;line-height:1;flex:none}
+.kt-x:hover{border-color:var(--on)}
+.kt-view{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0f1a14}
+.kt-view canvas{display:block;width:100%;height:auto}
+.kt-knapper{display:flex;gap:8px;flex-wrap:wrap}
+.kt-hint{font-size:12px;color:var(--muted);margin:0}
+@media (max-width:560px){.kt{padding:10px}.kt-card{padding:12px;border-radius:14px}.kt-head h2{font-size:15px}}
+/* === KORT: slut === */
 </style>
 </head>
 <body>
@@ -442,6 +471,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       <!-- === GUIDE: start === -->
       <a class="btn" id="guide" href="guide.html">Guide</a>
       <!-- === GUIDE: slut === -->
+      <!-- === KORT: start === -->
+      <button class="btn" id="kort" type="button" data-tip="Lav et delekort som PNG med stillingen og Top 6-chancerne — klar til LinkedIn eller Facebook.">Kort</button>
+      <!-- === KORT: slut === -->
       <button class="btn" id="share" type="button">Del</button>
       <button class="btn" id="theme" type="button" aria-label="Skift mellem lys og mørk tilstand">Mørk</button>
     </div>
@@ -521,6 +553,22 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Mulige point i dette scenarie"><div class="card" id="sheetcard"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<!-- === KORT: start === -->
+<div class="kt" id="kt" role="dialog" aria-label="Delekort" aria-modal="true">
+  <div class="kt-card">
+    <div class="kt-head">
+      <h2>Delekort</h2>
+      <button class="kt-x" type="button" id="kt-x" aria-label="Luk">×</button>
+    </div>
+    <div class="kt-view"><canvas id="kt-canvas" width="1200" height="630" aria-label="Delekort med stillingen og Top 6-chancerne"></canvas></div>
+    <div class="kt-knapper">
+      <a class="btn prim" id="kt-ned" href="#" download="superliga-top6.png">Hent PNG</a>
+      <button class="btn" id="kt-del" type="button" data-tip="Del billedet direkte, hvis browseren understøtter det; ellers kan du hente det.">Del billede</button>
+    </div>
+    <p class="kt-hint">Kortet er 1200 × 630 px, viser stillingen pr. i dag og kan bruges som billede på LinkedIn, Facebook eller i en besked. Det er tegnet med sidens egne data, og modellen er den samme som i matrixen.</p>
+  </div>
+</div>
+<!-- === KORT: slut === -->
 
 <script>
 (function(){
@@ -1634,6 +1682,123 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   mhByg();
   /* === MITHOLD: slut === */
 
+  /* === KORT: start === */
+  /* Delekort: tegner ét 1200x630-billede af stillingen og Top 6-chancerne (eller det
+     valgte felt) direkte på et canvas. Kortet kan hentes som PNG og deles som fil, og
+     det samme billede bruges som Open Graph-billede (guide/og.js). Alt tegnes med sidens
+     egne data: SIM når sandsynlighederne er gyldige, ellers CELLS/PATHS-intervallerne. */
+  var KORT=(function(){
+    var W=1200,H=630,BG='#0f1a14',INK='#e7f0e9',MUT='#97a89d',ON='#2fae66',GOLD='#e3b84a',LINE='#26352c';
+    function scen(){try{return !!(window.HVIS&&window.HVIS.aktiv&&window.HVIS.aktiv())}catch(e){return false}}
+    function sim(){return !!(SIM&&SIM.sig===SIG&&state.left===MAXLEFT&&PLAYED<TOTAL&&MAXLEFT>0)}
+    function pct(code,k){var s=SIM&&SIM.pos&&SIM.pos[code];if(!s||2*k+1>=s.length)return null;return parseInt(s.slice(2*k,2*k+2),36)/10}
+    function top6(code){if(!sim())return null;var v=0;for(var k=0;k<6;k++){var p=pct(code,k);if(p===null)return null;v+=p}return v}
+    function visP(p){if(p===null)return '';if(p>=99.95)return '>99,9 %';if(p<=0.05)return '<0,1 %';return String(p).replace('.',',')+' %'}
+    function hjoern(ctx,x,y,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+W,y,x+W,y+H,r);ctx.arcTo(x+W,y+H,x,y+H,r);ctx.arcTo(x,y+H,x,y,r);ctx.arcTo(x,y,x+W,y,r);ctx.closePath()}
+    function kortData(){
+      var i=state.sheet?state.sheet.i:null, k=state.sheet?state.sheet.k:null;
+      var hold=(MH&&MH.s)?idxOf(MH.s):null;
+      return {i:i,k:k,hold:hold};
+    }
+    function tegn(ctx){
+      var d=kortData(), res=calc(state.left);
+      ctx.save(); ctx.scale(1,1); ctx.clearRect(0,0,W,H);
+      ctx.fillStyle=BG; ctx.fillRect(0,0,W,H);
+      var g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'rgba(47,174,102,.20)'); g.addColorStop(.55,'rgba(47,174,102,0)');
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle=ON; ctx.fillRect(0,0,10,H);
+      var head='TOP 6-CHANCER', sub='Stilling pr. '+DATA.asof+' · '+state.left+' runder tilbage';
+      if(d.i!==null&&CELLS&&CELLS.cells){
+        head='HVIS '+TEAMS[d.i].s+' ENDER SOM NR. '+d.k;
+        sub='De andre holds mulige slutpoint i det scenarie · '+DATA.asof;
+      }else if(d.hold!==null){
+        head='MINE TOP 6-CHANCER';
+        var t6=top6(TEAMS[d.hold].s);
+        sub=TEAMS[d.hold].n+(t6===null?'':(' · '+visP(t6)+' for Top 6'))+' · '+DATA.asof;
+      }
+      if(scen())sub+=' · Hvad hvis-scenarie';
+      ctx.fillStyle=MUT; ctx.font='600 18px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+      ctx.fillText('3F SUPERLIGA · GRUNDSPILLET',64,64);
+      ctx.fillStyle=INK; ctx.font='normal 46px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+      ctx.fillText(head,64,124);
+      ctx.fillStyle=MUT; ctx.font='normal 22px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+      ctx.fillText(sub,64,162);
+      var x0=64,x1=W-64,labW=120,barX=x0+labW,barW=x1-barX-120;
+      var y=214,rowH=(H-300)/12;
+      var iCell=d.i!==null&&CELLS&&CELLS.cells?d.i:null;
+      var lo=1e9,hi=0;
+      if(iCell!==null){
+        TEAMS.forEach(function(t){var a=CELLS.cells[t.s]&&CELLS.cells[t.s][d.k];if(a){lo=Math.min(lo,a[0]);hi=Math.max(hi,a[1]);}});
+        if(!isFinite(lo)||hi<=lo){lo=0;hi=54;}
+      }
+      TEAMS.forEach(function(t,ix){
+        var yy=y+ix*rowH, me=(iCell===ix)||(d.hold===ix);
+        ctx.fillStyle=me?GOLD:(ix<6?INK:INK);
+        ctx.font=(me?'600 ':'normal ')+'20px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+        ctx.fillText(t.s,64,yy+6);
+        ctx.fillStyle='rgba(255,255,255,.06)'; ctx.fillRect(barX,yy-8,barW,20);
+        var val='';
+        if(iCell!==null){
+          var a=CELLS.cells[t.s]&&CELLS.cells[t.s][d.k];
+          if(a){
+            var L=(a[0]-lo)/(hi-lo||1), Wd=Math.max(.01,(a[1]-a[0])/(hi-lo||1));
+            ctx.fillStyle=me?GOLD:(d.k<=6?ON:'#4c93e0');
+            ctx.globalAlpha=.9; ctx.fillRect(barX+L*barW,yy-8,Math.max(4,Wd*barW),20); ctx.globalAlpha=1;
+            val=(a[0]===a[1]?String(a[0]):a[0]+'–'+a[1]);
+          }
+        }else if(sim()){
+          var p=top6(t.s); if(p!==null){ctx.fillStyle=me?GOLD:ON;ctx.fillRect(barX,yy-8,Math.max(3,p/100*barW),20);val=visP(p);}
+        }else{
+          var c=res[ix];
+          ctx.fillStyle=me?GOLD:(c.worst<=6?ON:(c.best>=7?'#4c93e0':MUT));
+          var L2=(c.best-1)/12, Wd2=Math.max(.02,(c.worst-c.best+1)/12);
+          ctx.globalAlpha=.55; ctx.fillRect(barX+L2*barW,yy-8,Wd2*barW,20); ctx.globalAlpha=1;
+          val='nr. '+rng(c.best,c.worst);
+        }
+        ctx.fillStyle=me?GOLD:INK; ctx.font='600 19px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+        ctx.textAlign='right'; ctx.fillText(val,x1,yy+6); ctx.textAlign='left';
+      });
+      ctx.strokeStyle=LINE; ctx.beginPath(); ctx.moveTo(64,H-84); ctx.lineTo(W-64,H-84); ctx.stroke();
+      ctx.fillStyle=MUT; ctx.font='normal 17px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+      ctx.fillText('Grov model: point pr. kamp + hjemmefordel · ikke en betting-model',64,H-48);
+      ctx.fillStyle=ON; ctx.font='600 17px Avenir, Montserrat, Corbel, "URW Gothic", sans-serif';
+      ctx.textAlign='right'; ctx.fillText('netsi1964.github.io/superliga-grundspil-matrix',W-64,H-48); ctx.textAlign='left';
+      ctx.restore();
+    }
+    function dataURL(scale){
+      scale=scale||2;
+      var c=document.createElement('canvas'); c.width=W*scale; c.height=H*scale;
+      var x=c.getContext('2d'); x.scale(scale,scale); tegn(x);
+      return c.toDataURL('image/png');
+    }
+    function aabn(){
+      var el=$('kt'); if(!el)return;
+      var c=$('kt-canvas'), x=c&&c.getContext('2d');
+      if(x){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.scale(c.width/W,c.height/H);tegn(x);}
+      var a=$('kt-ned'); if(a)a.href=dataURL();
+      el.classList.add('open');
+      $('kt-x').focus();
+    }
+    function luk(){var el=$('kt');if(el)el.classList.remove('open')}
+    document.addEventListener('click',function(e){
+      if(e.target.closest&&e.target.closest('#kort')){aabn();return}
+      if(e.target.closest&&e.target.closest('#kt-x')){luk();return}
+      if(e.target.closest&&e.target.closest('#kt-del')){
+        var a=$('kt-ned'); if(!a)return;
+        fetch(a.href).then(function(r){return r.blob()}).then(function(b){
+          var f=new File([b],'superliga-top6.png',{type:'image/png'});
+          if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:'Superliga · Top 6',text:'Stillingen og Top 6-chancerne fra Superliga Grundspil-matrix.'});
+          toast('Del billedet via download-knappen');
+        }).catch(function(){toast('Del billedet via download-knappen')});
+        return;
+      }
+      if(e.target&&e.target.id==='kt')luk();
+    });
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')luk()});
+    window.KORT={tegn:tegn,aabn:aabn,luk:luk,dataURL:dataURL};
+    return {tegn:tegn,aabn:aabn,luk:luk,dataURL:dataURL};
+  })();
+  /* === KORT: slut === */
   if(location.hash==='#3d')setView('3d',true);
   /* === SIMD: start === */
   /* Viser sandsynlighederne fra `var SIM=` (beregnet i sim.py/opdater.py) i matrixen:
