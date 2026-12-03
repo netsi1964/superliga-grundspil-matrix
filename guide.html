@@ -62,6 +62,7 @@ button{font:inherit;color:inherit;font-weight:normal}
 .slide{position:relative;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center;min-height:min(62vh,600px)}
 .slide.hero{grid-template-columns:1fr;min-height:min(54vh,520px)}
 .slide.pnter{grid-template-columns:1fr;align-items:start;min-height:0}
+.slide.alene{grid-template-columns:1fr;align-items:start}
 .slide.flip .gd-txt{order:2}
 .slide.flip .gd-fig{order:1}
 .gd-txt{display:grid;gap:11px;align-content:center;min-width:0}
@@ -234,6 +235,14 @@ h1,h2{margin:0;font-weight:normal;letter-spacing:-.02em;text-transform:uppercase
      p:'Vælg et blad, og teksten under træet siger, hvad der kræves: hvilke af de andre kampe der faktisk er afgørende, og om pladsen er sikret eller kun mulig. Det er regnet på de rigtige resterende kampe, ikke gættet.',
      billede:'vej-blad',alt:'Valgt gren med forklaring af de afgørende kampe.',
      pins:[['valgt','Den valgte gren er markeret hele vejen fra roden'],['betingelse','De andre kampe, hvor resultatet er afgørende']]},
+    {kicker:'Sandsynligheder',h:'Ikke bare muligt — men <em>sandsynligt</em>',
+     p:'Ud over intervallet viser hvert felt nu, hvor sandsynligt det er, at holdet ender på netop den plads. Under holdets point står chancen for Top 6. Tallene kommer fra 10.000 simulerede sæsoner af de resterende kampe.',
+     billede:'sandsynligheder',alt:'Matrix med sandsynlighed i procent i felterne og Top 6-chance under pointene.',
+     pins:[['pct','Procent pr. felt: sandsynlighed for at ende på pladsen'],['top6','Top 6-chance under holdets point']]},
+    {kicker:'Sandsynligheder',h:'Sådan er tallet regnet — og hvad det <em>ikke</em> er',
+     p:'Modellen er med vilje enkel og står også på siden, så du kan se, hvad tallet bygger på:',
+     liste:['Hvert holds styrke er point pr. kamp i stillingen i dag.','Hjemmeholdet får et fast løft, og udfaldet trækkes fra en logistisk fordeling (3/1/0).','Der indgår ingen mål, form, skader eller transfers, så tallene er et groft bud — ikke en betting-model.','Ved pointlighed fordeles rækkefølgen tilfældigt, fordi indbyrdes opgør og mål ikke kan forudsiges.','Simuleringen er deterministisk pr. dato og spillede runder, så tallene ikke hopper mellem to kørsler.'],
+     note:'Tallene skjules, når stillingen ikke er dagens, og i et Hvad hvis-scenarie, fordi simuleringen er regnet på de faktiske resterende kampe uden scenarie.'},
     {kicker:'Tooltips',h:'Hjælp, når du <em>holder over</em>',
      p:'Hold musen over et felt, et tal eller en knap — eller flyt fokus med tastaturet — og en kort forklaring dukker op. På mobil vises den ved et langt tryk. Teksten siger, hvad elementet viser, og hvordan du læser det.',
      billede:'tooltip',alt:'Matrix med en tooltip-boble over et felt.',
@@ -310,7 +319,7 @@ h1,h2{margin:0;font-weight:normal;letter-spacing:-.02em;text-transform:uppercase
       (s.pnter?'<div class="knapper"><a class="btn prim" href="index.html">Åbn appen</a><a class="btn" href="index.html#hvis=AGF-RFC:H,FCM-SIF:U">Prøv Hvad hvis</a></div>':'')+
     '</div>';
     var fig=figur(s);
-    var klasser='slide'+(s.hero?' hero':'')+(s.pnter?' pnter':'')+(!s.hero&&s.billede&&(cur%2)?' flip':'')+(reduce?'':(delta>0?' in-left':(delta<0?' in-right':'')));
+    var klasser='slide'+(s.hero?' hero':'')+(s.pnter?' pnter':'')+(!fig?' alene':'')+(!s.hero&&s.billede&&(cur%2)?' flip':'')+(reduce?'':(delta>0?' in-left':(delta<0?' in-right':'')));
     q('gd-slide').innerHTML='<section class="'+klasser+'">'+h+fig+'</section>';
     if(!reduce)centrerMarkoer(s);
     var st=q('gd-start'); if(st)st.addEventListener('click',function(){go(1)});
