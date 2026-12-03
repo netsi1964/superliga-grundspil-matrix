@@ -402,6 +402,14 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
 @media (max-width:720px){.mh-stats{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:560px){.mh-txt{font-size:15px}.mh-top h2{font-size:18px}}
 /* === MITHOLD: slut === */
+/* === GUIDE: start === */
+a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.gd-fodlink{color:var(--muted);text-decoration:underline;text-underline-offset:3px;margin-left:6px;border-radius:4px}
+.gd-fodlink:hover{color:var(--ink)}
+/* === GUIDE: slut === */
+/* === GUIDE-FOOT: start === */
+.gd-fodlink-wrap{white-space:nowrap}
+/* === GUIDE-FOOT: slut === */
 </style>
 </head>
 <body>
@@ -409,6 +417,9 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
   <div class="top">
     <div class="eyebrow" id="eyebrow">3F Superliga · 7 runder tilbage (15 af 22 spillet)</div>
     <div class="tools">
+      <!-- === GUIDE: start === -->
+      <a class="btn" id="guide" href="guide.html">Guide</a>
+      <!-- === GUIDE: slut === -->
       <button class="btn" id="share" type="button">Del</button>
       <button class="btn" id="theme" type="button" aria-label="Skift mellem lys og mørk tilstand">Mørk</button>
     </div>
@@ -484,7 +495,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
     </div>
   </div>
 
-  <p class="foot"><span id="asof">Stilling pr. 27. november 2026.</span> Opdateres automatisk hver dag. Placeringerne er regnet ud fra de faktiske resterende kampe: hver kamp giver 3 point til vinderen eller 1 til hver ved uafgjort, så to hold, der mødes, ikke begge kan tage de 3 point. Ved pointlighed afgør indbyrdes opgør og mål, og det kan ikke forudsiges, så i den situation tæller både det bedste og det dårligste udfald som muligt. Udsatte kampe er ikke medregnet.</p>
+  <p class="foot"><span id="asof">Stilling pr. 27. november 2026.</span> Opdateres automatisk hver dag. Placeringerne er regnet ud fra de faktiske resterende kampe: hver kamp giver 3 point til vinderen eller 1 til hver ved uafgjort, så to hold, der mødes, ikke begge kan tage de 3 point. Ved pointlighed afgør indbyrdes opgør og mål, og det kan ikke forudsiges, så i den situation tæller både det bedste og det dårligste udfald som muligt. Udsatte kampe er ikke medregnet. <!-- === GUIDE-FOOT: start === --><a class="gd-fodlink" href="guide.html">Læs guiden</a><!-- === GUIDE-FOOT: slut === --></p>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Mulige point i dette scenarie"><div class="card" id="sheetcard"></div></div>
 <div class="toast" id="toast" role="status"></div>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide · Superliga Grundspil-matrix</title>
+<meta name="description" content="Gennemgang af Superliga Grundspil-matrix: matrixen, Hvad hvis, Kritiske kampe, Mit hold, Vejen til en slutplacering, tooltips, data og opdatering.">
+<meta property="og:title" content="Guide · Superliga Grundspil-matrix">
+<meta property="og:description" content="Sådan læser du matrixen, Hvad hvis-scenarierne, de kritiske kampe og vejen til en slutplacering.">
+<meta property="og:type" content="website">
+<style>
+/* Guide til appen. Én fil uden biblioteker. Slideren bygges af SLIDES nedenfor, og
+   skærmbillederne (guide/<navn>-lys.png og -moerk.png) skiftes efter temaet. Markørerne
+   (.pin) placeres med SKUD[navn].pins fra guide/skud-data.js, så de rammer præcis det,
+   teksten peger på. Lys tilstand er standard; mørk følger systemet og kan skiftes. */
+:root{
+  --bg:#f4f7f3; --card:#ffffff; --ink:#13231a; --muted:#5b6a61; --line:#dde6df;
+  --on:#1f8a4c; --on-2:#176f3c; --off:#dcefe2; --gold:#b8891a; --gold-soft:#f6ecd0;
+  --q:#2f6fb5; --q-2:#1f568f; --q-off:#dce8f6;
+  --font:Avenir,Montserrat,Corbel,'URW Gothic','source-sans-pro',sans-serif;
+  --shadow:0 1px 2px rgba(19,35,26,.05),0 8px 24px rgba(19,35,26,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1511; --card:#15201a; --ink:#e7f0e9; --muted:#97a89d; --line:#26352c;
+    --on:#2fae66; --on-2:#47c47c; --off:#1c2c23; --gold:#e3b84a; --gold-soft:#2f2a14;
+    --q:#4c93e0; --q-2:#6aa8ee; --q-off:#1b2a3d;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1511; --card:#15201a; --ink:#e7f0e9; --muted:#97a89d; --line:#26352c;
+  --on:#2fae66; --on-2:#47c47c; --off:#1c2c23; --gold:#e3b84a; --gold-soft:#2f2a14;
+  --q:#4c93e0; --q-2:#6aa8ee; --q-off:#1b2a3d;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:normal;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{color:inherit}
+button{font:inherit;color:inherit;font-weight:normal}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px;border-radius:6px}
+.gd{max-width:1120px;margin:0 auto;padding:18px 16px 20px;min-height:100vh;display:flex;flex-direction:column;gap:12px}
+
+/* topbar */
+.gd-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.gd-eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;transition:transform .15s,border-color .2s,background .2s,color .2s;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:36px}
+.btn:hover{border-color:var(--on)}
+.btn:active{transform:scale(.96)}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn[disabled]:hover{border-color:var(--line)}
+.btn.prim{background:var(--on);border-color:var(--on);color:#fff}
+.btn.prim:hover{background:var(--on-2);border-color:var(--on-2)}
+
+/* slide */
+.gd-main{flex:1;display:flex}
+.slide{position:relative;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center;min-height:min(62vh,600px)}
+.slide.hero{grid-template-columns:1fr;min-height:min(54vh,520px)}
+.slide.pnter{grid-template-columns:1fr;align-items:start;min-height:0}
+.slide.flip .gd-txt{order:2}
+.slide.flip .gd-fig{order:1}
+.gd-txt{display:grid;gap:11px;align-content:center;min-width:0}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--on);display:flex;align-items:center;gap:8px}
+.kicker::before{content:"";width:22px;height:2px;background:currentColor;border-radius:2px}
+.kicker.gold{color:var(--gold)}
+.kicker.q{color:var(--q)}
+h1,h2{margin:0;font-weight:normal;letter-spacing:-.02em;text-transform:uppercase;text-wrap:balance;line-height:1.03}
+.gd-txt h1{font-size:clamp(32px,6vw,60px);max-width:18ch}
+.gd-txt h2{font-size:clamp(24px,3.6vw,38px)}
+.gd-txt h1 em,.gd-txt h2 em{font-style:normal;color:var(--on)}
+.gd-txt p{margin:0;color:var(--muted);font-size:15px;max-width:54ch}
+.gd-txt b{font-weight:normal;color:var(--ink)}
+.gd-txt ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:5px;max-width:54ch}
+.gd-txt li b{font-weight:normal;color:var(--ink)}
+.gd-note{font-size:13px!important;padding:9px 12px;border-radius:11px;background:var(--off);color:var(--ink)!important;max-width:54ch}
+.knapper{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.gd-fig{margin:0;min-width:0}
+
+/* fakta */
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:640px;margin-top:4px}
+.facts .f{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.facts b{display:block;font-size:26px;font-weight:normal;font-variant-numeric:tabular-nums;line-height:1.1}
+.facts small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+
+/* skærmbillede + markører */
+.shot{position:relative;border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--bg);max-height:min(58vh,560px);scrollbar-width:thin}
+.shot::-webkit-scrollbar{height:8px;width:8px}
+.shot::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.shot-in{position:relative;min-width:min(100%,520px)}
+.shot img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--on);color:#fff;font-size:13px;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(0,0,0,.28),0 0 0 2px color-mix(in srgb,var(--bg) 85%,transparent);z-index:2;cursor:pointer;transition:transform .18s cubic-bezier(.2,.9,.3,1),background .2s;animation:gdPop .45s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--pd,0)*1ms)}
+.pin:hover,.pin:focus-visible{transform:translate(-50%,-50%) scale(1.18);background:var(--on-2)}
+@keyframes gdPop{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}}
+.shot-cap{font-size:12px!important;color:var(--muted);margin:8px 2px 0;max-width:none}
+.gd-list{list-style:none!important;margin:10px 0 0!important;padding:0!important;display:grid!important;gap:7px!important;font-size:14px}
+.gd-list li{display:grid;grid-template-columns:26px 1fr;gap:9px;align-items:start;color:var(--muted)}
+.gd-list i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--on);color:#fff;font-style:normal;font-size:13px;font-variant-numeric:tabular-nums;flex:none}
+.gd-list li b{font-weight:normal;color:var(--ink)}
+
+/* navigation */
+.gd-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.gd-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:6ch}
+.dots{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:center}
+.dots button{width:10px;height:10px;padding:0;border-radius:50%;border:0;background:var(--line);cursor:pointer;transition:transform .2s,background .2s}
+.dots button:hover{background:var(--muted)}
+.dots button[aria-current=true]{background:var(--on);transform:scale(1.35)}
+.nav-btns{display:flex;gap:8px}
+.gd-foot{font-size:12px;color:var(--muted);margin:0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* overgang */
+.slide.in-left{animation:gdInL .45s cubic-bezier(.2,.9,.3,1) both}
+.slide.in-right{animation:gdInR .45s cubic-bezier(.2,.9,.3,1) both}
+@keyframes gdInL{from{opacity:0;transform:translateX(28px)}}
+@keyframes gdInR{from{opacity:0;transform:translateX(-28px)}}
+
+@media (max-width:860px){
+  .slide,.slide.flip{grid-template-columns:1fr;gap:16px;min-height:0;padding:16px}
+  .slide.flip .gd-txt,.slide.flip .gd-fig{order:initial}
+  .shot{max-height:none}
+  .gd-main{align-items:flex-start}
+}
+@media (max-width:560px){
+  .gd{padding:14px 12px 16px}
+  .slide{padding:14px;border-radius:14px}
+  .facts{grid-template-columns:1fr}
+  .gd-nav{gap:8px}
+  .gd-count{order:2}
+  .dots{order:3;flex-basis:100%;justify-content:flex-start}
+  .nav-btns{order:1}
+  .gd-txt p,.gd-txt ul{font-size:14px}
+  h1,h2{letter-spacing:-.01em}
+  .pin{width:24px;height:24px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="gd">
+  <div class="gd-top">
+    <div class="gd-eyebrow" id="gd-kicker">Guide · 3F Superliga · grundspillet</div>
+    <div class="tools">
+      <a class="btn" href="index.html">Åbn appen</a>
+      <button class="btn" id="gd-theme" type="button" aria-label="Skift mellem lys og mørk tilstand">Mørk</button>
+    </div>
+  </div>
+
+  <main class="gd-main" id="gd-slide" aria-live="polite"></main>
+
+  <div class="gd-nav">
+    <div class="gd-count" id="gd-count">1 / 1</div>
+    <div class="dots" id="gd-dots" role="tablist" aria-label="Slides"></div>
+    <div class="nav-btns">
+      <button class="btn" id="gd-prev" type="button" aria-label="Forrige slide">← Forrige</button>
+      <button class="btn prim" id="gd-next" type="button" aria-label="Næste slide">Næste →</button>
+    </div>
+  </div>
+
+  <p class="gd-foot">
+    <span>Tallene er regnet ud fra de faktiske resterende kampe, så to hold, der mødes, ikke begge kan få 3 point. Ved pointlighed afgør indbyrdes opgør og mål, så både det bedste og det dårligste udfald tæller som muligt.</span>
+    <span>← → eller swipe · <span id="gd-asof">Opdateres hver dag</span></span>
+  </p>
+</div>
+<script src="guide/skud-data.js"></script>
+<script>
+(function(){
+  'use strict';
+  /* reduceret bevægelse: vis slutresultatet med det samme */
+  var reduce=false;
+  try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+  var q=function(id){return document.getElementById(id)};
+
+  /* SLIDES: hvert slide har en valgfri kicker (lille etiket), rubrik (h), tekst (p),
+     punkter (liste), fakta (facts), knapper og et skærmbillede (billede = nøgle i SKUD).
+     pins er par af [nøgle i SKUD[billede].pins, forklaring]; nummeret kommer fra
+     rækkefølgen. Højst 2 slides pr. funktion. */
+  var SLIDES=[
+    {hero:true,kicker:'Guide',
+     h:'Hvor kan hvert hold <em>stadig</em> ende?',
+     p:'En matrix og et træ over de sidste runder af 3F Superligaens grundspil: hvilke placeringer hvert hold kan nå, hvad der skal til, og hvad der sker, hvis en kamp falder anderledes ud.',
+     facts:[['12','hold, 6 + 6 efter delingen'],['3/1/0','point pr. kamp'],['0–54','point at spille om']],
+     knapper:true},
+    {kicker:'Matrixen',h:'Ét felt = <em>én placering</em>',
+     p:'Rækkerne er hold, kolonnerne er pladser 1–12, og den stiplede linje deler Top 6 (Mesterskabsspil) fra Bund 6 (Kvalifikationsspil). Et grønt felt betyder, at holdet stadig kan ende på den plads; et tomt felt betyder, at det ikke kan.',
+     billede:'matrix',alt:'Matrix med 12 hold og pladserne 1–12.',
+     pins:[['celle','Et felt: holdet kan ende her — intervallet er holdets mulige slutpoint'],['kant','Kanten markerer yderpunktet for holdets mulige pladser'],['hb','Klik på et pladsnummer for at se, hvem der kan nå den'],['guld','Gul betyder, at placeringen er afgjort'],['top6','Top 6-grænsen: grøn over, blå under']]},
+    {kicker:'Matrixen',h:'Læs fra <em>venstre mod højre</em>',
+     p:'Jo bredere et felt er, jo flere pladser kan holdet stadig ramme. Tallet i feltet er holdets mulige slutpoint på den plads — og et interval betyder, at pointlighed kan gå begge veje, fordi indbyrdes opgør og mål afgør.',
+     billede:'celle',alt:'Bund-sheet med pointinterval for et valgt felt.',
+     pins:[['me','Holdets mulige slutpoint på præcis den plads'],['streg','Den sorte streg er holdets point i dag']]},
+    {kicker:'Holddetaljer',h:'Tryk på et hold og se <em>resten af kampene</em>',
+     p:'Klik på et hold — eller på forkortelsen — og rækken folder sig ud med status, de resterende kampe, maks. point og afstanden til nr. 1 og nr. 6.',
+     billede:'detaljer',alt:'Holddetaljer under en matrixrække.',
+     pins:[['status','Om Top 6 er sikret, mulig eller ude'],['kampe','De resterende kampe i rundeorden, med H/U'],['stats','Point i dag, maks. point og afstanden til nr. 1 og nr. 6'],['range','Holdets mulige pladser']]},
+    {kicker:'Holddetaljer',h:'Skift et resultat med <em>ét klik</em>',
+     p:'Hver resterende kamp er en knap. Klik dig gennem fire tilstande: åben → sejr → uafgjort → nederlag → åben. Matrixen, pointkolonnen og resten af detaljerne følger med, så du med det samme ser, hvad et resultat betyder.',
+     billede:'hvis-matrix',alt:'Matrix hvor en kamp er sat til et resultat.',
+     pins:[['pts','Holdets point opdateres, når en kamp får et resultat'],['cyc','Knappen skifter mellem åben, sejr, uafgjort og nederlag']]},
+    {kicker:'Skyder og afspil',h:'Se mulighederne <em>lukke sig</em>',
+     p:'Træk i skyderen for at se stillingen med færre runder tilbage — eller tryk på afspil og se den rulle fra i dag og frem til sidste runde. Lyset i matrixen følger med, og pointtallene skjules, når du ikke står på den nyeste stilling.',
+     billede:'skyder',alt:'Kontrolkortet med afspil-knap, skyder og forklaring.',
+     pins:[['play','Afspil: kør runderne igennem'],['skyder','Træk for at ændre antallet af runder tilbage'],['hint','En kort forklaring af, hvad du ser']]},
+    {kicker:'3D',h:'De samme tal som <em>søjler</em>',
+     p:'Fanen 3D viser hvert felt som en søjle fra holdets laveste til højeste mulige slutpoint. Den grønne flade er Mesterskabsspil, den blå er Kvalifikationsspil. Træk for at dreje, knib eller scroll for at zoome, og tryk på en søjle for at fremhæve holdet.',
+     billede:'tredje',alt:'3D-visning med søjler og et gulv delt i grønt og blåt.',valgfri:true,
+     pins:[['stage','Træk for at dreje, knib eller scroll for at zoome'],['chips','Vælg et hold for at fremhæve det']]},
+    {kicker:'Hvad hvis',h:'Lås en kamp og se <em>konsekvensen</em>',
+     p:'I Hvad hvis vælger du et resultat for hver af de resterende kampe — hjemmesejr, uafgjort eller udesejr. Alt regnes om med det samme, og valget kan deles som et link.',
+     billede:'hvis',alt:'Hvad hvis-panelet med runder og kampvalg.',
+     pins:[['runde','Vælg runde'],['valg','H/U/T for hver kamp — klik for at skifte'],['nulstil','Fjern alle låste kampe']]},
+    {kicker:'Hvad hvis',h:'Scenariet følger med <em>overalt</em>',
+     p:'Når en kamp er låst, viser matrixen holdets point i scenariet, og rækken fortæller, hvad der er ændret. Linket i adresselinjen genskaber præcis den samme udgang.',
+     billede:'hvis-matrix',alt:'Matrix med et låst resultat og opdaterede point.',
+     pins:[['tag','Et mærke viser, at der er låste kampe'],['pts','Point i scenariet'],['cyc','Skift resultatet direkte på holdet']]},
+    {kicker:'Kritiske kampe',h:'Hvilke kampe skal du <em>se</em>?',
+     p:'Kritiske kampe rangerer de resterende kampe efter, hvor mange holds placeringer der afhænger af udfaldet. En «6-pointskamp» er en kamp, hvor begge hold stadig kan ende på begge sider af Top 6, og hvor resultatet flytter noget.',
+     billede:'kritiske',alt:'Liste over kritiske kampe pr. runde.',
+     pins:[['top','Kampens mærke: Afgørende eller 6-pointskamp'],['bar','Hvordan Top 6-status og mulige pladser flytter sig'],['faner','Skift runde eller se top 8 i alt']]},
+    {kicker:'Mit hold',h:'Vælg din klub og få et <em>konkret mål</em>',
+     p:'Vælg et hold, og siden viser, hvor mange point der mindst skal til for at sikre Top 6, og hvor mange der gør det muligt. Valget gemmes i browseren, så det stadig er der næste gang.',
+     billede:'mithold',alt:'Mit hold-kortet med valgt klub og pointkrav.',
+     pins:[['saet','Dit hold står øverst med guldmarkering'],['sikker','Point der sikrer Top 6, og point der gør det muligt'],['skift','Skift hold']]},
+    {kicker:'Vejen',h:'Se <em>vejen</em> til en slutplacering',
+     p:'Klik på et felt, vælg fanen Vejen, og du får et træ over holdets resterende kampe. Hvert niveau er en kamp i rundeorden, hver gren et udfald (S/U/T), og hvert blad holdets slutpoint. Kun grene, hvor den valgte plads er mulig, er fremhævet; resten kan vises dæmpet med «Vis alle grene».',
+     billede:'vej',alt:'Træ over holdets resterende kampe med S/U/T-grene.',
+     pins:[['rod','Udgangspunktet: holdets point i dag'],['gren','En gren pr. udfald i hver kamp'],['forklaring','Vælg en gren for at se, hvad der ellers skal til']]},
+    {kicker:'Vejen',h:'Hvad skal der ellers til?',
+     p:'Vælg et blad, og teksten under træet siger, hvad der kræves: hvilke af de andre kampe der faktisk er afgørende, og om pladsen er sikret eller kun mulig. Det er regnet på de rigtige resterende kampe, ikke gættet.',
+     billede:'vej-blad',alt:'Valgt gren med forklaring af de afgørende kampe.',
+     pins:[['valgt','Den valgte gren er markeret hele vejen fra roden'],['betingelse','De andre kampe, hvor resultatet er afgørende']]},
+    {kicker:'Tooltips',h:'Hjælp, når du <em>holder over</em>',
+     p:'Hold musen over et felt, et tal eller en knap — eller flyt fokus med tastaturet — og en kort forklaring dukker op. På mobil vises den ved et langt tryk. Teksten siger, hvad elementet viser, og hvordan du læser det.',
+     billede:'tooltip',alt:'Matrix med en tooltip-boble over et felt.',
+     pins:[['boble','Tooltip med en kort forklaring på dansk']]},
+    {kicker:'Data og opdatering',h:'Tallene er <em>beregnet</em>, ikke gættet',
+     p:'Hver nat henter et lille script stillingen og de spillede kampe fra superstats.dk, validerer dem og beregner de mulige slutpoint med OR-Tools. Hvis noget ikke stemmer, røres siden ikke, og der vises et mærke, når tallene er ved at blive regnet igen.',
+     liste:['Point, kampe og udsatte kampe kommer fra den faktiske stilling.','Hver kamp giver 3 point til vinderen eller 1 til hver ved uafgjort.','Ved pointlighed afgør indbyrdes opgør og mål — derfor tæller både det bedste og det dårligste udfald.','Udsatte kampe tælles ikke med, før de er spillet.'],
+     note:'Siden er én fil uden biblioteker: data og de forudberegnede tal ligger som tre linjer i scriptet, og opdateringsscriptet erstatter dem.'},
+    {kicker:'Mobil',h:'Samme tal, <em>lille skærm</em>',
+     p:'Siden er bygget til at virke fra 360 px: matrixen kan scrolles vandret med tydelig retning og kant-fade, og træet er en vandret scroller med snap-punkter. Lys og mørk tilstand følger systemet og kan skiftes med knappen.',
+     billede:'mobil',alt:'Appen i mobilbredde med matrix og Mit hold.',
+     pins:[]},
+    {kicker:'Del den',h:'Del stillingen med <em>én knap</em>',
+     p:'Del-knappen kopierer et link til siden. Har du låst kampe i Hvad hvis, følger scenariet med i linket, så modtageren ser præcis den samme udgang.',
+     pnter:true}
+  ];
+
+  var cur=0;
+  function isDark(){
+    var r=document.documentElement;
+    return r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function syncTheme(){var b=q('gd-theme');if(b)b.textContent=isDark()?'Lys':'Mørk'}
+  function billedeNavn(navn){return 'guide/'+navn+(isDark()?'-moerk':'-lys')+'.png'}
+
+  function figur(s){
+    if(!s.billede)return '';
+    var sk=(window.SKUD&&window.SKUD[s.billede])||{pins:{}};
+    var pins='', liste='', nr=0;
+    (s.pins||[]).forEach(function(par){
+      var key=par[0], lbl=par[1], pos=sk.pins[key];
+      if(!pos)return;
+      nr++;
+      var d=reduce?0:(260+nr*150);
+      pins+='<span class="pin" style="left:'+pos[0]+'%;top:'+pos[1]+'%;--pd:'+d+'">'+nr+'</span>';
+      liste+='<li><i>'+nr+'</i><span>'+lbl+'</span></li>';
+    });
+    return '<figure class="gd-fig">'+
+      '<div class="shot" tabindex="0" aria-label="Skærmbillede'+(s.alt?': '+s.alt:'')+'">'+
+        '<div class="shot-in">'+
+          '<img src="'+billedeNavn(s.billede)+'" alt="'+(s.alt||'')+'" loading="lazy">'+
+          pins+
+        '</div>'+
+      '</div>'+
+      (liste?'<ul class="gd-list">'+liste+'</ul>':'')+
+    '</figure>';
+  }
+
+  /* rul skærmbilledet, så den første markør er synlig med det samme */
+  function centrerMarkoer(s){
+    var sh=q('gd-slide').querySelector('.shot');
+    if(!sh||!s.pins||!s.pins.length)return;
+    var sk=(window.SKUD&&window.SKUD[s.billede])||null; if(!sk||!sk.w||!sk.h)return;
+    var pos=sk.pins[s.pins[0][0]]; if(!pos)return;
+    var img=sh.querySelector('img'); if(!img)return;
+    var go=function(){
+      var ih=img.clientWidth*sk.h/sk.w, y=pos[1]/100*ih, max=ih-sh.clientHeight;
+      sh.scrollTop=Math.max(0,Math.min(y-sh.clientHeight/2,Math.max(0,max)));
+    };
+    if(img.complete)go(); else img.addEventListener('load',go,{once:true});
+    setTimeout(go,250);
+  }
+
+  function render(delta){
+    var s=SLIDES[cur];
+    var h='<div class="gd-txt">'+
+      (s.kicker?'<div class="kicker'+(s.hero?'':' gold')+'">'+s.kicker+'</div>':'')+
+      (s.hero?'<h1>'+s.h+'</h1>':'<h2>'+s.h+'</h2>')+
+      (s.p?'<p>'+s.p+'</p>':'')+
+      (s.liste?'<ul>'+s.liste.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul>':'')+
+      (s.note?'<p class="gd-note">'+s.note+'</p>':'')+
+      (s.facts?'<div class="facts">'+s.facts.map(function(f){return '<div class="f"><b>'+f[0]+'</b><small>'+f[1]+'</small></div>'}).join('')+'</div>':'')+
+      (s.knapper?'<div class="knapper"><a class="btn prim" href="index.html">Åbn appen</a><button class="btn" type="button" id="gd-start">Start guiden</button></div>':'')+
+      (s.pnter?'<div class="knapper"><a class="btn prim" href="index.html">Åbn appen</a><a class="btn" href="index.html#hvis=AGF-RFC:H,FCM-SIF:U">Prøv Hvad hvis</a></div>':'')+
+    '</div>';
+    var fig=figur(s);
+    var klasser='slide'+(s.hero?' hero':'')+(s.pnter?' pnter':'')+(!s.hero&&s.billede&&(cur%2)?' flip':'')+(reduce?'':(delta>0?' in-left':(delta<0?' in-right':'')));
+    q('gd-slide').innerHTML='<section class="'+klasser+'">'+h+fig+'</section>';
+    if(!reduce)centrerMarkoer(s);
+    var st=q('gd-start'); if(st)st.addEventListener('click',function(){go(1)});
+
+    var dots=q('gd-dots'); dots.innerHTML='';
+    for(var i=0;i<SLIDES.length;i++){
+      (function(ix){
+        var b=document.createElement('button');
+        b.type='button'; b.setAttribute('role','tab');
+        b.setAttribute('aria-label','Slide '+(ix+1)+' af '+SLIDES.length+': '+SLIDES[ix].h.replace(/<\/?em>/g,''));
+        b.setAttribute('aria-current',String(ix===cur));
+        b.addEventListener('click',function(){if(ix!==cur)go(ix-cur)});
+        dots.appendChild(b);
+      })(i);
+    }
+    q('gd-count').textContent=(cur+1)+' / '+SLIDES.length;
+    q('gd-prev').disabled=cur===0;
+    q('gd-next').textContent=cur===SLIDES.length-1?'Til appen →':'Næste →';
+    q('gd-next').setAttribute('aria-label',cur===SLIDES.length-1?'Gå til appen':'Næste slide');
+    try{history.replaceState(null,'','#'+(cur+1));}catch(e){}
+  }
+  function go(delta){
+    var n=cur+delta;
+    if(n<0)n=0;
+    if(n>=SLIDES.length){
+      if(delta>0){try{location.href='index.html';}catch(e){}}
+      return;
+    }
+    cur=n; render(delta);
+  }
+  function fraHash(){
+    var m=/^#(\d+)$/.exec(location.hash||'');
+    cur=m?Math.max(0,Math.min(SLIDES.length-1,parseInt(m[1],10)-1)):0;
+    render(0);
+  }
+
+  document.addEventListener('keydown',function(e){
+    if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(1)}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(-1)}
+    else if(e.key==='Home'){e.preventDefault();if(cur!==0){cur=0;render(-1)}}
+    else if(e.key==='End'){e.preventDefault();if(cur!==SLIDES.length-1){cur=SLIDES.length-1;render(1)}}
+  });
+  var tx=null;
+  document.addEventListener('touchstart',function(e){if(e.touches.length===1)tx={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(!tx||!e.changedTouches.length)return;
+    var dx=e.changedTouches[0].clientX-tx.x, dy=e.changedTouches[0].clientY-tx.y;
+    tx=null;
+    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.4)go(dx<0?1:-1);
+  },{passive:true});
+  q('gd-prev').addEventListener('click',function(){go(-1)});
+  q('gd-next').addEventListener('click',function(){go(1)});
+  q('gd-theme').addEventListener('click',function(){
+    document.documentElement.dataset.theme=isDark()?'light':'dark';
+    syncTheme(); render(0);
+  });
+  window.addEventListener('hashchange',fraHash);
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){syncTheme();render(0)});}catch(e){}
+  syncTheme();
+  fraHash();
+})();
+</script>
+</body>
+</html>
