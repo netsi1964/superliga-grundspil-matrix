@@ -17,12 +17,15 @@ const SKUD=[
   {navn:'skyder',w:1000,før:async p=>{await p.fill('#left','2');await p.dispatchEvent('#left','input');await vent(900);},mål:'#view-matrix',klip:{h:620},pins:{play:'#play',skyder:'#left',hint:'#hint'}},
   {navn:'tredje',w:1000,før:async p=>{await p.click('#tab-3');await p.waitForSelector('#stage canvas',{timeout:20000});await vent(3500);},mål:'#view-3d .panel',pins:{stage:'#stage',chips:'#chips3'},valgfri:true},
   {navn:'hvis',w:1000,hash:'#hvis=AGF-RFC:H,FCM-SIF:U,VFF-SJF:T',før:async p=>{await vent(500);await p.click('.hv-m[data-k="FCN-LBK"] .hv-o[data-v="H"]');await vent(500);},mål:'#hvis',pins:{runde:'.hv-rb[aria-selected=true]',valg:'.hv-m[data-k="FCN-LBK"] .hv-o[data-v="H"]',nulstil:'#hv-reset'}},
-  {navn:'hvis-matrix',w:1000,hash:'#hvis=AGF-RFC:H,FCM-SIF:U,VFF-SJF:T,FCN-LBK:H',før:async p=>{await vent(500);await p.click('.row >> nth=6 >> .nm');await vent(800);},mål:'#matrix',klip:{h:760},pins:{tag:'#hint',pts:'.row >> nth=6 >> .pts',cyc:'.row.open .hv-cyc >> nth=1'},forfra:'#view-matrix'},
+  {navn:'hvis-matrix',w:1000,hash:'#hvis=AGF-RFC:H,FCM-SIF:U,VFF-SJF:T,FCN-LBK:H',før:async p=>{await vent(500);await p.click('.row >> nth=6 >> .nm');await vent(800);},mål:'#matrix',klip:{h:760},pins:{chip:'.row.open .chip',pts:'.row >> nth=6 >> .pts',cyc:'.row.open .hv-cyc >> nth=1'},forfra:'#view-matrix'},
   {navn:'kritiske',w:1000,før:async p=>{await p.waitForSelector('.kr-m');await p.click('.kr-rb[data-r="alle"]');await vent(1200);},mål:'#kritiske',pins:{top:'.kr-m >> nth=0 >> .kr-t',bar:'.kr-m >> nth=0 >> .kr-bar',faner:'.kr-rb >> nth=0'}},
   {navn:'mithold',w:1000,lager:{'superliga-mit-hold':'VFF'},før:async p=>{await p.waitForSelector('#mit-hold .mh-stats');await vent(900);},mål:'#mit-hold',pins:{saet:'#mit-hold .mh-x',sikker:'#mit-hold .mh-stat >> nth=2',skift:'#mh-skift'}},
   {navn:'tooltip',w:1000,efter:async p=>{await p.locator('.row >> nth=3 >> .cell >> nth=11').hover();await vent(700);},mål:'#matrix',klip:{fra:'.row >> nth=1',h:240},pins:{boble:'.tp'}},
-  {navn:'vej',w:1000,før:async p=>{await p.click('.row >> nth=2 >> .cell.on >> nth=5');await vent(600);await p.click('.vej-tabs [data-tab="vej"]');await p.waitForSelector('.vej-node',{timeout:5000});await vent(1100);await p.evaluate(()=>{const b=document.querySelector('#sheetcard .vej-scroll');if(b)b.scrollTop=0});await vent(300);},mål:'#sheetcard',pins:{rod:'.vej-node.root',gren:'.vej-node:not(.root)',forklaring:'#vej-detail'}},
-  {navn:'vej-blad',w:1000,før:async p=>{await p.click('.row >> nth=2 >> .cell.on >> nth=5');await vent(600);await p.click('.vej-tabs [data-tab="vej"]');await p.waitForSelector('.vej-node',{timeout:5000});await vent(900);await p.evaluate(()=>{const e=document.querySelector('.vej-node.dep');if(e)e.click()});await vent(400);for(let n=0;n<40;n++){const t=await p.textContent('#vej-detail');if(/Mulig, hvis/.test(t)&&!/Regner/.test(t))break;await vent(200);}await vent(400);},mål:'#sheetcard',pins:{valgt:'.vej-node[aria-selected="true"]',betingelse:'#vej-detail .vej-cond span'}},
+  {navn:'vej',w:1000,før:async p=>{await p.click('.row >> nth=2 >> .cell.on >> nth=5');await vent(600);await p.click('.vej-tabs [data-tab="vej"]');await p.waitForSelector('.vej-node',{timeout:5000});await vent(1100);await p.evaluate(()=>{const b=document.querySelector('#sheetcard .vej-scroll'),r=document.querySelector('.vej-node.root');if(b&&r)b.scrollTop=Math.max(0,r.offsetTop-b.clientHeight/2);});await vent(300);},mål:'#sheetcard',pins:{rod:'.vej-node.root',gren:'.vej-node:not(.root)',forklaring:'#vej-detail'}},
+  {navn:'vej-blad',w:1000,før:async p=>{await p.click('.row >> nth=2 >> .cell.on >> nth=5');await vent(600);await p.click('.vej-tabs [data-tab="vej"]');await p.waitForSelector('.vej-node',{timeout:5000});await vent(900);await p.evaluate(()=>{const e=document.querySelector('.vej-node.dep');if(e)e.click()});await vent(400);
+      await p.evaluate(()=>{const b=document.querySelector('#sheetcard .vej-scroll'),e=document.querySelector('.vej-node[aria-selected="true"]');
+        if(b&&e){b.scrollLeft=Math.max(0,e.offsetLeft+e.offsetWidth-b.clientWidth+28);b.scrollTop=Math.max(0,e.offsetTop-b.clientHeight/2);}});
+      await vent(400);for(let n=0;n<40;n++){const t=await p.textContent('#vej-detail');if(/Mulig, hvis/.test(t)&&!/Regner/.test(t))break;await vent(200);}await vent(400);},mål:'#sheetcard',pins:{valgt:'.vej-node[aria-selected="true"]',betingelse:'#vej-detail .vej-cond span'}},
   {navn:'mobil',w:390,h:844,før:async p=>{await p.evaluate(()=>localStorage.setItem('superliga-mit-hold','BIF'));await p.reload();await p.waitForSelector('#mit-hold .mh-stats');await vent(1800);},mål:null,pins:{}}
 ];
 
@@ -46,7 +49,10 @@ const SKUD=[
         box={x:Math.max(0,box.x-8),y:Math.max(0,box.y-8),width:box.width+16,height:box.height+16};
         const pins={};
         for(const n in s.pins){const pb=await p.locator(s.pins[n]).first().boundingBox().catch(()=>null);
-          if(pb)pins[n]=[+((pb.x+pb.width/2-box.x)/box.width*100).toFixed(1),+((pb.y+pb.height/2-box.y)/box.height*100).toFixed(1)];}
+          if(!pb)continue;
+          const px=+((pb.x+pb.width/2-box.x)/box.width*100).toFixed(1), py=+((pb.y+pb.height/2-box.y)/box.height*100).toFixed(1);
+          if(px<0||px>100||py<0||py>100){console.log('  advarsel: markør',n,'ligger uden for billedet ('+px+','+py+') og springes over');continue;}
+          pins[n]=[px,py];}
         await p.screenshot({path:path.join(OUT,s.navn+'-'+suffix+'.png'),clip:box});
         if(suffix==='lys')data[s.navn]={w:Math.round(box.width),h:Math.round(box.height),pins};
         console.log('ok',s.navn,suffix,Object.keys(pins).join(','),fejl.length?'FEJL '+fejl:'');
