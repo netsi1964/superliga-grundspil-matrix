@@ -186,14 +186,18 @@ def main():
     di = find_line("  var DATA=")
     ci = find_line("  var CELLS=")
     pi = find_line("  var PATHS=")
+    si = find_line("  var SIM=")
     gammel = json.loads(re.match(r"  var DATA=(.*);$", linjer[di]).group(1))
     sig = str(played) + "|" + ",".join(sorted(done))
     gammel_paths = json.loads(re.match(r"  var PATHS=(.*);$", linjer[pi]).group(1)) if pi is not None else None
+    gammel_sim = json.loads(re.match(r"  var SIM=(.*);$", linjer[si]).group(1)) if si is not None else None
     if played < 22:
         paths_ok = (gammel_paths or {}).get("sig") == sig
+        sim_ok = (gammel_sim or {}).get("sig") == sig
     else:
         paths_ok = pi is not None and linjer[pi].strip() == "var PATHS=null;"
-    if not a.force and gammel["played"] == played and sorted(gammel["done"]) == sorted(done) and gammel["pts"] == pts and paths_ok:
+        sim_ok = si is not None and linjer[si].strip() == "var SIM=null;"
+    if not a.force and gammel["played"] == played and sorted(gammel["done"]) == sorted(done) and gammel["pts"] == pts and paths_ok and sim_ok:
         print("Ingen ændringer (played=%d, done=%s). Stopper." % (played, done))
         return
 
@@ -203,6 +207,7 @@ def main():
     if played >= 22:
         cells = None
         paths_data = None
+        sim_data = None
     else:
         sys.path.insert(0, HERE)
         try:
@@ -217,23 +222,39 @@ def main():
         print("Beregner PATHS (vejen til en slutplacering) …")
         paths_data = {"sig": sig, "order": ORDER,
                       "lv": paths_fun({k: stilling[k][1] for k in TEAMS}, played, done)}
+        print("Simulerer 10.000 sæsoner (sandsynligheder) …")
+        from sim import run as sim_run
+        sim_data = sim_run({k: stilling[k][1] for k in TEAMS}, played, done)
 
     data = {"asof": dansk_dato(date.today()), "played": played, "done": done, "pts": pts}
     ny_data = "  var DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";"
     ny_cells = "  var CELLS=" + (json.dumps(cells, ensure_ascii=False, separators=(",", ":")) if cells else "null") + ";"
     ny_paths = "  var PATHS=" + (json.dumps(paths_data, ensure_ascii=False, separators=(",", ":")) if paths_data else "null") + ";"
+    ny_sim = "  var SIM=" + (json.dumps(sim_data, ensure_ascii=False, separators=(",", ":")) if sim_data else "null") + ";"
     if a.dry_run:
-        print("Dry run: ville skrive\n", ny_data, "\n", ny_cells, "\n  var PATHS=… (%d tegn)" % len(ny_paths))
+        print("Dry run: ville skrive\n", ny_data, "\n", ny_cells, "\n  var PATHS=… (%d tegn)" % len(ny_paths),
+              "\n  var SIM=… (%d tegn)" % len(ny_sim))
         return
     linjer[di], linjer[ci] = ny_data, ny_cells
+    pi = find_line("  var PATHS=")
     if pi is None:
         linjer[ci + 1:ci + 1] = [
             "  /* PATHS: bedste og dårligste slutplacering pr. udfaldssekvens af holdets egne kampe,"
             " beregnet af det planlagte job. Ret kun denne linje. */",
             ny_paths,
         ]
+        pi = ci + 1
     else:
         linjer[pi] = ny_paths
+    si = find_line("  var SIM=")
+    if si is None:
+        linjer[pi + 1:pi + 1] = [
+            "  /* SIM: sandsynlighed pr. placering og Top 6-chance fra 10.000 simulerede sæsoner,"
+            " beregnet af det planlagte job. Ret kun denne linje. */",
+            ny_sim,
+        ]
+    else:
+        linjer[si] = ny_sim
     with open(INDEX, "w", encoding="utf-8") as f:
         f.write("\n".join(linjer))
     print("index.html opdateret.")

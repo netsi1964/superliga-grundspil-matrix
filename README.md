@@ -3,8 +3,8 @@
 Hvor kan hvert hold i 3F Superligaen stadig ende i grundspillet (Top 6 / Bund 6)?
 Interaktiv matrix og 3D-visning i én HTML-fil, uden build-trin.
 
-- `index.html` er hele webappen. `DATA` (stilling), `CELLS` (beregnede slutpoint) og `PATHS` (vejen til en slutplacering) er tre linjer i scriptet.
-- `cells.py` beregner `CELLS` og `PATHS` med OR-Tools: `echo '{"played":16,"done":[],"pts":{"FCM":36,...}}' | python3 cells.py > cells.json`
+- `index.html` er hele webappen. `DATA` (stilling), `CELLS` (beregnede slutpoint), `PATHS` (vejen til en slutplacering) og `SIM` (sandsynligheder) er fire linjer i scriptet.
+- `cells.py` beregner `CELLS` og `PATHS` med OR-Tools, og `sim.py` simulerer 10.000 sæsoner: `echo '{"played":16,"done":[],"pts":{"FCM":36,...}}' | python3 cells.py > cells.json`
 
 Hostes på GitHub Pages fra `main` / rod.
 
@@ -30,6 +30,19 @@ Kontrollen af browserberegningen mod `PATHS` for alle 8.748 blade:
 ```
 node vej-check.js
 ```
+
+## Sandsynligheder
+
+`sim.py` kører 10.000 simulerede sæsoner af de resterende kampe og skriver `var SIM=` (én linje,
+samme `sig` som `DATA`/`CELLS`/`PATHS`). Matrixen viser så procent pr. felt og Top 6-chance under
+holdets point; tallene skjules, når stillingen ikke er dagens, og i et Hvad hvis-scenarie.
+
+Modellen er med vilje enkel og står også på siden: hvert holds styrke er point pr. kamp i den
+aktuelle stilling, hjemmeholdet får et fast løft, og udfaldet trækkes fra en logistisk fordeling
+(3/1/0). Der indgår ingen mål, form, skader eller transfers — så tallene er et groft bud, ikke en
+betting-model. Ved pointlighed fordeles rækkefølgen tilfældigt, fordi indbyrdes opgør og mål ikke
+kan forudsiges. Simuleringen er deterministisk pr. `sig` (fast seed), så tallene ikke hopper mellem
+to kørsler med samme data.
 
 ## Guide
 
