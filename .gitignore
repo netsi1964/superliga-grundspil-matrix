@@ -4,3 +4,4 @@ __pycache__/
 .agent-state/
 .worktrees/
 dialog.md
+.playwright-cli/
