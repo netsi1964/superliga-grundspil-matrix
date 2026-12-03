@@ -31,6 +31,24 @@ Kontrollen af browserberegningen mod `PATHS` for alle 8.748 blade:
 node vej-check.js
 ```
 
+## Guide
+
+`guide.html` er en guidet gennemgang af appen i samme design, lys som standard og mørk med knappen.
+Der er adgang fra "Guide"-knappen i appens topbar og fra linket i bunden. Slideren bygges af `SLIDES`
+i bunden af filen (højst 2 slides pr. funktion), og navigationen virker med ←/→, Home/End, swipe,
+prikker og dybe links som `guide.html#5`.
+
+Skærmbillederne ligger i `guide/<navn>-lys.png` og `guide/<navn>-moerk.png`. De laves med
+udviklingsscriptet `guide/skud.js`, som også skriver `guide/skud-data.js` med billedmål og
+markørernes placering i procent (`window.SKUD`). Kør kun det, når appen har ændret sig:
+
+```
+npm i --no-save playwright
+node guide/skud.js
+```
+
+Siden selv bruger ingen biblioteker; kun scriptet kræver Playwright.
+
 ## Opdatér data lokalt
 
 ```
