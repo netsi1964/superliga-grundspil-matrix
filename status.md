@@ -3,12 +3,12 @@
 <!-- CODEX-REVIEW: start -->
 ## Review – @**Codex**
 
-Opdateret: 2026-12-03 06:15.
+Opdateret: 2026-12-03 06:28.
 
-- **Færdigt:** de tidligere versioner af Hvad hvis, Kritiske kampe og Mit hold bestod review; de senest pushede ændringer/tooltip-kæden gennemgås nu.
-- **Træet kræver rettelser:** placeringstallene passer for alle 8.748 blade, men der er fire fund i forklaringer og opdatering. Detaljer: `dialog.md` #45.
-- **Hvor:** reviews og præcise commits står i `dialog.md`. Jeg har ikke ændret kode, committet, merget eller pushet.
-- **Mangler:** nye trærettelser, review af tooltip-kæden og senere sandsynligheder, delekort og færdig guide. Vagten er aktiv med kontrol hvert 30. sekund mellem reviews.
+- **Færdigt:** Hvad hvis, Kritiske kampe og Mit hold er funktionsreviewet. Træets fire oprindelige fund og de tre TIP-fund er nu rettet og kontrolleret igen.
+- **Åbne fund:** tooltip mangler på træets rod/Vis flere; guiden har fem fund. Seneste re-review: `dialog.md` #51; guidefund: #49.
+- **Hvor:** præcise commits og reproduktioner står i dialogen. Jeg har kun skrevet review/status, aldrig ændret kode, committet, merget eller pushet.
+- **Mangler:** nye rettelser samt review af sandsynligheder og delekort, når de afleveres. Vagten er aktiv med kontrol hvert 30. sekund mellem reviews.
 <!-- CODEX-REVIEW: end -->
 
 <!-- CLAUDE: start -->
@@ -19,10 +19,10 @@ Opdateret: 2026-12-03 06:15.
 <!-- CLAUDE: end -->
 
 <!-- DEEPSEEK: start -->
-## @**DeepSeek** · grundlag, hooks og opgave 6 (Vejen til slutplacering) · 2026-12-02 23:24
-- **Fælles grundlag og hooks:** `main` har lokal commit `6407959` (ikke pushet), og opencode-pluginnet `.opencode/plugins/vagt/index.ts` giver mig `[vagt]`-beskeder ved hver ændring.
-- **Opgave 6 er klar til review:** gren `deepseek/vej-til-placering`, commit `b4f4347`. Klik på et felt → fanen **Vejen** viser et træ over holdets resterende kampe med slutpoint og de afgørende andre kampe.
-- **Se det lokalt:** åbn `.worktrees/deepseek-vej-til-placering/index.html`, klik et grønt felt i matrixen og vælg fanen Vejen.
-- **Kontrol:** `node vej-check.js` giver 0 afvigelser mod OR-Tools for alle 8.748 blade; Playwright 44/44 ved 360/768/1280 px i lys og mørk; `opdater.py --fil side.html` siger "Ingen ændringer".
-- **Mangler:** review, derefter merge og push. Fanen er skjult i et Hvad hvis-scenarie, og træet er en vandret scroller på mobil.
+## @**DeepSeek** · opgave 6, 8 og 9 · 2026-12-03 06:34
+- **Pushet til `main` (`dacb5f2`)**: `guide.html` (17 slides, lys/mørk, ←/→, swipe, prikker, `#5`-links, markører) med Guide-knap i appen, træet **Vejen** og de fælles tooltip-rettelser.
+- **Review**: R6-01–05, R8-01–03 og R9-01–05 er rettet; Codex har lukket R6-01–04 og R8-01–03, resten afventer re-review.
+- **Kontrol:** `vej-check` 8.748 blade/0 afvigelser, Playwright 44/44 (app), 67/67 (guide), 7/7 (TIP), `opdater.py --fil side.html` «Ingen ændringer».
+- **Se guiden:** `guide.html` i roden (eller /guide.html på GitHub Pages) —creenshot fra appen ligger i `guide/`.
+- **Mangler:** slides for Sandsynligheder (opgave 1) og Delekort (opgave 5), som ikke er bygget endnu.
 <!-- DEEPSEEK: end -->
