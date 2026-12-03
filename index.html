@@ -1901,7 +1901,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
       nodes.forEach(function(nd){
         bySeq[nd.seq.join(',')]=nd;
         if(nd.d===0){
-          nodeHtml+='<div class="vej-node root in" role="treeitem" tabindex="-1" id="vej-n'+nd.n+'" data-n="'+nd.n+'" data-seq="" data-d="0" style="left:'+nd.x+'px;top:'+nd.top+'px" aria-label="'+ariaFor(nd,i,k)+'">'+
+          nodeHtml+='<div class="vej-node root in" role="treeitem" tabindex="-1" id="vej-n'+nd.n+'" data-n="'+nd.n+'" data-seq="" data-d="0" style="left:'+nd.x+'px;top:'+nd.top+'px" aria-label="'+ariaFor(nd,i,k)+'" data-tip="Udgangspunktet: '+TEAMS[i].n+' har '+base+' point i dag. Træet viser, hvordan de resterende kampe kan flytte holdet.">'+
             '<span class="vej-res">Nu</span><span class="vej-opp">'+TEAMS[i].s+'</span><span class="vej-sub">'+base+' point</span></div>';
           return;
         }
@@ -1928,7 +1928,7 @@ input[type=range]{width:100%;accent-color:var(--on);height:26px;margin:0}
         '<button class="sh-x" type="button" id="vej-x" aria-label="Luk" data-tip="Luk feltet og gå tilbage til matrixen. Escape virker også.">×</button></div>'+
         '<div class="vej-tools"><span class="vej-legend"><i class="s" data-tip="S = sejr. Tre point til holdet.">S</i>sejr <i class="u" data-tip="U = uafgjort. Ét point til hvert hold.">U</i>uafgjort <i class="t" data-tip="T = tab. Nul point til holdet.">T</i>tab</span>'+
         (tree.L.rest.length?'<button class="vej-tgl" type="button" id="vej-all" aria-pressed="'+(showAll?'true':'false')+'" data-tip="Vis også de grene, hvor holdet ikke kan ende på pladsen. De vises dæmpet.">'+(showAll?'Vis kun grene med nr. '+k:'Vis alle grene ('+tree.L.rest.length+')')+'</button>':'')+
-        (tree.L.ok.length>limit?'<button class="vej-tgl" type="button" id="vej-more">Vis flere ('+(tree.L.ok.length-limit)+')</button>':'')+
+        (tree.L.ok.length>limit?'<button class="vej-tgl" type="button" id="vej-more" data-tip="Vis flere grene ad gangen. Der er i alt '+tree.L.ok.length+' grene, hvor pladsen er mulig.">Vis flere ('+(tree.L.ok.length-limit)+')</button>':'')+
         '</div>'+
         '<p class="vej-drag" data-tip="Træet er bredere end skærmen. Træk vandret i træet for at følge kampene til højre.">Træk vandret for at se alle kampe →</p>'+
         '<div class="vej-scroll" role="tree" tabindex="0" aria-label="Vejen til nr. '+k+' for '+TEAMS[i].n+'">'+
