@@ -1091,11 +1091,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   function tpKilde(start){
     for(var n=start;n&&n.nodeType===1&&n!==document.body;n=n.parentNode){
       /* en ny title (sat ved gentegning) vinder over en gammel data-tip */
-      if(n.hasAttribute('title')&&n.getAttribute('title')){
+      if(n.hasAttribute('title')){
         var t=n.getAttribute('title');
-        /* behold et tilgængeligt navn til knapper uden synlig tekst */
-        if(!n.getAttribute('aria-label')&&!n.textContent.trim())n.setAttribute('aria-label',t);
-        n.setAttribute('data-tip',t); n.removeAttribute('title'); return n;
+        if(t){
+          /* behold et tilgængeligt navn til knapper uden synlig tekst */
+          if(!n.getAttribute('aria-label')&&!n.textContent.trim())n.setAttribute('aria-label',t);
+          n.setAttribute('data-tip',t); n.setAttribute('data-tip-kopi','1'); n.removeAttribute('title'); return n;
+        }
+        /* tom title efter en gentegning: smid kopien væk, så den gamle tekst ikke hænger ved */
+        if(n.getAttribute('data-tip-kopi')){n.removeAttribute('data-tip');n.removeAttribute('data-tip-kopi');}
       }
       if(n.hasAttribute('data-tip'))return n.getAttribute('data-tip')?n:null;
       for(var r=0;r<TIP_REGLER.length;r++){
@@ -1104,13 +1108,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
           if(v){n.setAttribute('data-tip-r',v);return n;}  /* regnes frisk hver gang */
         }
       }
-      if(n.tagName==='svg'||n.id==='stage')return null;
+      /* ikonets SVG skal ikke stoppe søgningen: den omsluttende knap er kilden */
+      if(n.id==='stage')return null;
     }
     return null;
   }
   function tpVis(n){
     if(!tp.el){tp.el=document.createElement('div');tp.el.className='tp';tp.el.id=tp.id;tp.el.setAttribute('role','tooltip');document.body.appendChild(tp.el);}
     var txt=n.getAttribute('data-tip')||n.getAttribute('data-tip-r'); if(!txt)return;
+    /* kun ét element ad gangen må pege på boblen */
+    if(tp.cur&&tp.cur!==n&&tp.cur.getAttribute('aria-describedby')===tp.id)tp.cur.removeAttribute('aria-describedby');
     tp.cur=n; tp.el.textContent=txt; tp.el.classList.remove('on');
     n.setAttribute('aria-describedby',tp.id);
     document.body.classList.add('tp-vis');
