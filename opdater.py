@@ -192,7 +192,7 @@ def main():
     if played < 22:
         paths_ok = (gammel_paths or {}).get("sig") == sig
     else:
-        paths_ok = pi is not None and linjer[pi].strip() == "  var PATHS=null;"
+        paths_ok = pi is not None and linjer[pi].strip() == "var PATHS=null;"
     if not a.force and gammel["played"] == played and sorted(gammel["done"]) == sorted(done) and gammel["pts"] == pts and paths_ok:
         print("Ingen ændringer (played=%d, done=%s). Stopper." % (played, done))
         return

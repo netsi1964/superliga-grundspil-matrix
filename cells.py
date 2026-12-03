@@ -87,10 +87,11 @@ def paths(pts, played, done):
                 for key,o in zip(own,seq):
                     hw,aw,d=v[key]; hjemme=key[1]==i
                     m.AddAssumption(d if o==1 else (hw if (o==0)==hjemme else aw))
-                st=s.Solve(m); val=int(s.ObjectiveValue()) if st in (cp_model.OPTIMAL,cp_model.FEASIBLE) else None
-                m.ClearAssumptions()
-                if val is None: raise RuntimeError('ikke afgjort')
-                res.append(val+1)   # begge er placeringer: 1 + antal hold over / på eller over holdet
+                st=s.Solve(m); m.ClearAssumptions()
+                if st != cp_model.OPTIMAL:
+                    # kun et bevist optimum må gemmes: ellers kan bladets interval blive for snævert
+                    raise RuntimeError('PATHS: ikke bevist optimal (%s)' % s.StatusName(st))
+                res.append(int(s.ObjectiveValue())+1)   # begge er placeringer: 1 + antal hold over / på eller over holdet
             tegn.append(B36[res[0]]+B36[res[1]])
         out[a]=''.join(tegn)
     return out

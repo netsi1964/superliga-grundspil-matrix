@@ -1818,14 +1818,14 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       }
     }
     function condText(c){
-      var h=TEAMS[c.x.h].s, a=TEAMS[c.x.a].s, ok=c.ok.join('');
-      if(ok==='0')return h+' slår '+a;
-      if(ok==='2')return a+' slår '+h;
-      if(ok==='1')return h+'–'+a+' bliver uafgjort';
-      if(ok==='01')return a+' må ikke vinde';
-      if(ok==='12')return h+' må ikke vinde';
-      if(ok==='02')return 'det må ikke blive uafgjort';
-      return h+'–'+a+' må ikke ende, som det gør nu';
+      var h=TEAMS[c.x.h].s, a=TEAMS[c.x.a].s, ok=c.ok.join(''), r='R'+c.x.r+' · '+h+'–'+a+': ';
+      if(ok==='0')return r+h+' vinder';
+      if(ok==='2')return r+a+' vinder';
+      if(ok==='1')return r+'det bliver uafgjort';
+      if(ok==='01')return r+a+' må ikke vinde';
+      if(ok==='12')return r+h+' må ikke vinde';
+      if(ok==='02')return r+'det må ikke blive uafgjort';
+      return r+'resultatet må ikke blive, som det er nu';
     }
 
     /* --- træet --- */
@@ -2085,13 +2085,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
         var chips=ex.conds.map(function(c){return '<span>'+condText(c)+'</span>'});
         chips=chips.concat(ex.teams.map(function(j){return '<span>'+TEAMS[j].s+' må ikke vinde alle sine kampe</span>'}));
         if(ex.wait>0){
-          h+='<p><b>Mulig, hvis:</b>'+(chips.length?'</p><div class="vej-cond">'+chips.join('')+'</div>':' de andre kampe falder, som de skal.');
+          h+='<p><b>Afgørende kampe indtil videre:</b>'+(chips.length?'</p><div class="vej-cond">'+chips.join('')+'</div>':'');
           h+='<p class="vej-load" style="padding:4px 0">Regner de andre kampe ud …'+(all?' ('+n+'/'+all+')':'')+'</p>';
         }else if(chips.length){
-          h+='<p><b>Mulig, hvis:</b></p><div class="vej-cond">'+chips.join('')+'</div>'+
-             '<p class="vej-no"><b>Sikret, hvis:</b> nej – nr. '+k+' kræver, at det ovenstående holder. De øvrige kampe kan gå, som de vil.</p>';
+          h+='<p><b>Mulig, hvis</b> disse enkeltkampe falder, som de skal:</p><div class="vej-cond">'+chips.join('')+'</div>'+
+             '<p class="vej-no">Listen viser kun de kampe, hvor ét bestemt resultat er <b>nødvendigt</b>. Om nr. '+k+
+             ' nås, afhænger også af, hvordan de øvrige kampe falder ud, så <b>sikret er den ikke</b>.</p>';
         }else{
-          h+='<p><b>Mulig, hvis:</b> uanset hvordan de andre kampe går. <b>Sikret, hvis:</b> nej – det kan også blive nr. '+lf.b+'–'+lf.w+'.</p>';
+          h+='<p><b>Mulig, hvis</b> flere af de andre kampe falder rigtigt.</p>'+
+             '<p class="vej-no">Ingen enkeltkamp afgør det alene: holdet kan ende som nr. '+lf.b+'–'+lf.w+
+             ', og det afhænger af, hvordan flere kampe falder ud samtidigt. <b>Sikret er nr. '+k+' ikke.</b></p>';
         }
       }
       box.innerHTML=h;
