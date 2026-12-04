@@ -440,12 +440,26 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
    regnet på de faktiske resterende kampe. Modellen er grov: point pr. kamp + fast
    hjemmefordel, ingen mål/form/skader. Ved pointlighed fordeles rækkefølgen tilfældigt. */
 .sp-p{display:none;font-size:9px;line-height:1.05;font-variant-numeric:tabular-nums;opacity:.85}
+.sp-p .k,.sp-top .k{display:none}
 .has-sim .cell.on .sp-p{display:block}
 .has-sim .cell{height:40px}
 .has-sim.has-pts .cell{height:48px}
 .sp-top{display:block;font-size:9px;line-height:1.05;color:var(--on);font-variant-numeric:tabular-nums;margin-top:1px}
 .sp-note{font-size:12px!important;color:var(--muted);margin:6px 2px 0!important;max-width:70ch}
-@media (max-width:560px){.has-sim .cell{height:46px}.has-sim.has-pts .cell{height:54px}.has-sim .cell .p{font-size:10px}}
+/* plads til Top 6-tallet i pointkolonnen */
+.matrix.has-sim{--cols:20px 58px 46px repeat(6,minmax(0,1fr)) 12px repeat(6,minmax(0,1fr))}
+/* mobil: felterne er for smalle til både interval og procent — vis procent alene,
+   og brug de korte tal (data-v), så de ikke overlapper */
+@media (max-width:560px){
+  .matrix.has-sim{--cols:14px 30px 30px repeat(6,minmax(0,1fr)) 6px repeat(6,minmax(0,1fr))}
+  .has-sim .cell{height:30px}
+  .has-sim.has-pts .cell{height:32px}
+  .has-sim .cell .p{display:none!important}
+  .has-sim .cell .sp-p{font-size:10px}
+  .has-sim .cell .sp-p .f,.has-sim .sp-top .f{display:none}
+  .has-sim .cell .sp-p .k,.has-sim .sp-top .k{display:inline}
+  .has-sim .sp-top{margin-top:0;font-size:9px}
+}
 /* === SIMD: slut === */
 /* === KORT: start === */
 /* Delekort: ét canvas (1200x630) med stillingen, Top 6-chancerne og et valgt hold.
@@ -558,10 +572,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 <div class="sheet" id="sheet" role="dialog" aria-label="Mulige point i dette scenarie"><div class="card" id="sheetcard"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <!-- === KORT: start === -->
-<div class="kt" id="kt" role="dialog" aria-label="Delekort" aria-modal="true">
+<div class="kt" id="kt" role="dialog" aria-labelledby="kt-h" aria-modal="true">
   <div class="kt-card">
     <div class="kt-head">
-      <h2>Delekort</h2>
+      <h2 id="kt-h">Delekort</h2>
       <button class="kt-x" type="button" id="kt-x" aria-label="Luk">×</button>
     </div>
     <div class="kt-view"><canvas id="kt-canvas" width="1200" height="630" aria-label="Delekort med stillingen og Top 6-chancerne"></canvas></div>
@@ -1712,7 +1726,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
       ctx.fillStyle=ON; ctx.fillRect(0,0,10,H);
       var head='TOP 6-CHANCER', sub='Stilling pr. '+DATA.asof+' · '+state.left+' runder tilbage';
-      if(d.i!==null&&CELLS&&CELLS.cells){
+      if(d.i!==null&&ptsOn()){
         head='HVIS '+TEAMS[d.i].s+' ENDER SOM NR. '+d.k;
         sub='De andre holds mulige slutpoint i det scenarie · '+DATA.asof;
       }else if(d.hold!==null){
@@ -1729,7 +1743,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       ctx.fillText(sub,64,162);
       var x0=64,x1=W-64,labW=120,barX=x0+labW,barW=x1-barX-120;
       var y=214,rowH=(H-300)/12;
-      var iCell=d.i!==null&&CELLS&&CELLS.cells?d.i:null;
+      var iCell=d.i!==null&&ptsOn()?d.i:null;
       var lo=1e9,hi=0;
       if(iCell!==null){
         TEAMS.forEach(function(t){var a=CELLS.cells[t.s]&&CELLS.cells[t.s][d.k];if(a){lo=Math.min(lo,a[0]);hi=Math.max(hi,a[1]);}});
@@ -1775,15 +1789,23 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       var x=c.getContext('2d'); x.scale(scale,scale); tegn(x);
       return c.toDataURL('image/png');
     }
+    var fokus0=null;
     function aabn(){
       var el=$('kt'); if(!el)return;
       var c=$('kt-canvas'), x=c&&c.getContext('2d');
       if(x){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.scale(c.width/W,c.height/H);tegn(x);}
       var a=$('kt-ned'); if(a)a.href=dataURL();
+      fokus0=document.activeElement;
       el.classList.add('open');
+      document.body.style.overflow='hidden';
       $('kt-x').focus();
     }
-    function luk(){var el=$('kt');if(el)el.classList.remove('open')}
+    function luk(){
+      var el=$('kt'); if(!el||!el.classList.contains('open'))return;
+      el.classList.remove('open');
+      document.body.style.overflow='';
+      if(fokus0&&fokus0.focus)fokus0.focus();
+    }
     document.addEventListener('click',function(e){
       if(e.target.closest&&e.target.closest('#kort')){aabn();return}
       if(e.target.closest&&e.target.closest('#kt-x')){luk();return}
@@ -1798,7 +1820,17 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       }
       if(e.target&&e.target.id==='kt')luk();
     });
-    document.addEventListener('keydown',function(e){if(e.key==='Escape')luk()});
+    document.addEventListener('keydown',function(e){
+      var el=$('kt'); if(!el||!el.classList.contains('open'))return;
+      if(e.key==='Escape'){luk();return}
+      /* hold Tab inden for kortet */
+      if(e.key==='Tab'){
+        var f=[].slice.call(el.querySelectorAll('a[href],button:not([disabled]),[tabindex="0"]')).filter(function(n){return n.offsetParent!==null});
+        if(!f.length)return;
+        var i=f.indexOf(document.activeElement), n=e.shiftKey?(i<=0?f.length-1:i-1):(i===f.length-1?0:i+1);
+        e.preventDefault(); f[n].focus();
+      }
+    });
     window.KORT={tegn:tegn,aabn:aabn,luk:luk,dataURL:dataURL};
     return {tegn:tegn,aabn:aabn,luk:luk,dataURL:dataURL};
   })();
@@ -1809,18 +1841,21 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
      procent pr. felt og Top 6-chance under holdets point. Skjules, når tallene ikke
      svarer til dagens stilling, eller når et Hvad hvis-scenarie er aktivt. */
   var SIMD=(function(){
+    var PTSNOTE0=(function(){var e=$('ptsnote');return e?e.textContent:''})();
     function scen(){try{return !!(window.HVIS&&window.HVIS.aktiv&&window.HVIS.aktiv())}catch(e){return false}}
     function ready(){return !!(SIM&&SIM.sig===SIG&&state.left===MAXLEFT&&PLAYED<TOTAL&&MAXLEFT>0&&!scen())}
     function val(code,k){var s=SIM.pos&&SIM.pos[code];if(!s||2*k+1>=s.length)return null;return parseInt(s.slice(2*k,2*k+2),36)/10}
     function top6(code){var v=0;for(var k=0;k<6;k++){var p=val(code,k);if(p===null)return null;v+=p}return v}
     function vis(p){if(p===null)return '';if(p>=99.95)return '>99,9';if(p<=0.05)return '<0,1';return String(p).replace('.',',')}
+    /* kort form til de smalle felter på mobil, fx 85, 0 eller 99+ */
+    function kort(p){if(p===null)return '';if(p>=99.95)return '99+';if(p<=0.05)return '0';return String(Math.round(p))}
     function celle(el,i,k,on){
       var m=el.closest&&el.closest('#matrix');
       if(m)m.classList.toggle('has-sim',!!ready());
       if(!ready()||!on)return;
       var p=val(TEAMS[i].s,k-1);
       if(p===null)return;
-      el.insertAdjacentHTML('beforeend','<span class="sp-p">'+vis(p)+'%</span>');
+      el.insertAdjacentHTML('beforeend','<span class="sp-p"><span class="f">'+vis(p)+'%</span><span class="k" aria-hidden="true">'+kort(p)+'</span></span>');
       el.title+=' Sandsynlighed for at ende netop her: '+vis(p)+' % (grov model).';
     }
     /* sætter Top 6-chancen ind i pointkolonnen; kaldes også efter andre blocks'
@@ -1831,7 +1866,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       if(!ok){if(st)st.remove();return;}
       var pc=top6(t.s); if(pc===null)return;
       if(!st){st=document.createElement('em');st.className='sp-top';el.appendChild(st);}
-      st.textContent=vis(pc)+'%';
+      st.innerHTML='<span class="f">'+vis(pc)+'%</span><span class="k" aria-hidden="true">'+kort(pc)+'</span>';
       st.title='Sandsynlighed for Top 6 fra 10.000 simulerede sæsoner (grov model).';
     }
     function decorate(){
@@ -1843,6 +1878,13 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
         if(!ok){ptsSikr(pts,i,t);return;}
         ptsSikr(pts,i,t);
       });
+      var pn=$('ptsnote');
+      if(pn){
+        var smal=false; try{smal=matchMedia('(max-width:560px)').matches}catch(e){}
+        pn.textContent=ok&&smal
+          ? 'Tryk på et felt for at se holdets mulige slutpoint og de andres point. Procenterne i felterne er sandsynligheden for at ende på pladsen.'
+          : PTSNOTE0;
+      }
       var lg=m&&m.querySelector('.legend');
       if(lg&&ok&&!lg.querySelector('.sp-note')){
         var p=document.createElement('span');p.className='sp-note';
@@ -1850,6 +1892,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
         lg.appendChild(p);
       }else if(lg&&!ok){var e=lg.querySelector('.sp-note');if(e)e.remove();}
     }
+    try{window.addEventListener('resize',function(){decorate()});}catch(e){}
     return {celle:celle,decorate:decorate,ptsSikr:ptsSikr,ready:ready};
   })();
   /* === SIMD: slut === */
