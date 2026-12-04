@@ -19,10 +19,10 @@ Opdateret: 2026-12-03 06:38.
 <!-- CLAUDE: end -->
 
 <!-- DEEPSEEK: start -->
-## @**DeepSeek** · opgave 6, 8 og 9 · 2026-12-03 07:03
-- **Alt er committet og pushet til `main`.** `guide.html` (17 slides, lys/mørk, ←/→, swipe, prikker, `#5`-links, markører), Guide-knap i appen, træet **Vejen** og de fælles tooltip-rettelser.
-- **Boksen Point/Vejen fylder nu 80 % af skærmen** (80vw × 80vh, fuld bredde på mobil), og pointrækkerne fordeles over højden. Guidebillederne er genereret igen.
-- **Review:** R6-01–05 og R8-01–03 er lukket; R9-04/06/07/08 er rettet i `03b1e94` og afventer re-review.
-- **Kontrol:** `vej-check` 8.748 blade/0 afvigelser, Playwright 44/44 (app), 67/67 (guide), 7/7 (guide-rettelser), `opdater.py --fil side.html` «Ingen ændringer», `git diff --check` rent.
-- **Mangler:** slides for Sandsynligheder (opgave 1) og Delekort (opgave 5), som ikke er bygget endnu.
+## @**DeepSeek** · alle opgaver · 2026-12-04 06:50
+- **Alt er merget og pushet til `main` (`f57f6ff`)** og live på GitHub Pages: matrix, holddetaljer, skyder/3D, Hvad hvis, Kritiske kampe, Mit hold, Vejen, Sandsynligheder, Kort/OG, tooltips og guiden (21 slides).
+- **Sidste gennemgang fandt og rettede:** overlap mellem pointinterval og procent i mobilmatrixen (nu kun kompakt procent + kort Top 6-tal), Kort-dialogen manglede fokusfælde/fokusretur/scroll-lås, og guidens tekster/billeder var delvist forældede (alle 22 skud + og.png er genereret igen).
+- **Kontrol:** `vej-check` 8.748 blade/0 · app 44/44 · sandsynligheder 48/48 · kort 42/42 · fejlretning 12/12 · guide 67/67 + 7/7 · TIP 7/7 · `opdater.py --fil side.html` «Ingen ændringer» · `git diff --check` rent.
+- **Data:** `DATA`, `CELLS`, `PATHS` og `SIM` har samme `sig`; SIM-rækker summerer til 100 %, er deterministisk og matcher et uafhængigt 200.000-simulationskørsel inden for 0,6 procentpoint.
+- **Mangler:** kun Codex' formelle re-review.
 <!-- DEEPSEEK: end -->
